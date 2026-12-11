@@ -237,16 +237,7 @@ function renderFixes(fixes) {
 // Every fix is stored at once, so the entries after this one are re-checked.
 async function applyFix(f) {
   if (f.goto) { show("amounts", f.goto); return; }
-  if (f.kind === "balances") {
-    if (!confirm(f.label + "?")) return;
-    try {
-      const res = await api(`/api/entries/${state.current}/shift-balances`, jsonBody({}));
-      await loadAll();
-      flash(`${res.changed} balances changed`);
-    } catch (err) { flash("Error: " + err.message, true); }
-    return;
-  }
-  for (const k of ["amount", "amount_kind", "balance", "adjustment"]) {
+  for (const k of ["amount", "amount_kind", "adjustment"]) {   // never the written balance
     if (k in f) setVal(k, f[k]);
   }
   updateCheck();

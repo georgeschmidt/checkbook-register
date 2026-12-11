@@ -72,7 +72,8 @@ every `images/…` and `inbox/…` path below as relative to it.
 - **Keep `raw_amount` / `raw_balance` verbatim** (e.g. `"1,203 55"`).
 - **Money out is negative, money in is positive.** Unsure → `amount_kind: "unknown"`.
 - **Never compute or correct the running balance** — copy what is written; the app
-  reconciles it.
+  reconciles it. Read the balance column first, digit by digit, before the amounts,
+  and never change it to make the sums work.
 - **Crossed-out entries and voided checks are void:** still transcribe them, but
   `amount: "0.00"`, payee + `" - Void"` (just `"Void"` if none), `notes` starting
   `"VOID: "` with the reason and the amount read through the line. Keep

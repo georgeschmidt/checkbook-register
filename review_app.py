@@ -326,27 +326,6 @@ def edit(row_uid: str, payload: EditPayload):
         conn.close()
 
 
-@router.post("/api/entries/{row_uid}/shift-balances")
-def shift_balances(row_uid: str):
-    """Apply the 'balances' fix: correct a run of balances misread by the same
-    amount. The entries in between still reconcile with each other."""
-    conn = db.connect()
-    try:
-        _need(conn, row_uid)
-        links = balance_check.chain(conn)
-        run = balance_fix.misread_run(links, row_uid) if row_uid in links else []
-        if not run:
-            raise HTTPException(409, "these balances no longer follow that pattern")
-        diff = links[row_uid]["diff"]
-        for uid in run:
-            learn.apply_field_edits(
-                conn, uid, {"balance_cents": links[uid]["row"]["balance_cents"] - diff})
-        balance_check.reconcile(conn)
-        return {"ok": True, "changed": len(run)}
-    finally:
-        conn.close()
-
-
 @router.post("/api/entries/{row_uid}/lock")
 def lock(row_uid: str, payload: LockPayload):
     """Finish the Amounts step: only when the running balance matches."""

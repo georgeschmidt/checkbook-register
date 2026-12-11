@@ -76,6 +76,16 @@ first and last entry dates, and first and last balances. Then, for each image:
   credits are **positive**. If unsure, set `amount_kind` to `"unknown"`.
 - **Do NOT compute or "fix" the running balance.** Copy the balance exactly as
   written, even if it looks inconsistent — the app checks reconciliation itself.
+  The balance is the only independent check on the amounts: a balance worked out
+  from a misread amount hides the mistake and makes every later one wrong.
+  - Read every balance on the page **first**, digit by digit from the balance
+    column alone, before you read the amounts. Never change one afterwards to
+    make the sums work.
+  - Many registers write the amount again in the balance column, with the new
+    balance on the line below it. The balance is the lower number. Use the
+    repeated amount to double-check the digits of the amount.
+  - If a sum doesn't work, report what is written and mark the doubtful number
+    `low`. A mismatch is fine; a made-up balance is not.
 - **Crossed-out entries and voided checks are void.** When a whole entry is
   struck through (or written as "void"), still transcribe it, but set `amount`
   to `"0.00"`, add `" - Void"` to the payee (e.g. `"Deposit 101/102 - Void"`;

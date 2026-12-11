@@ -1,12 +1,13 @@
 """Likely fixes for an entry whose running balance doesn't match (Amounts step).
 
+The balance is what is written on the paper, so nothing here ever changes it:
+where it looks misread, the reviewer is told what to look for and types it.
+
 Returned best guess first; the reviewer picks one after looking at the photo:
-  restore     the numbers as first read reconcile; a later edit broke them
+  restore     the amount as first read reconciles; a later edit broke it
   previous    the entry above is off too: fix that one first
-  balance     the next entry is off by the opposite amount, so this balance
-              was misread
-  balances    the same, but undone a few entries later: a run of balances is
-              off by one amount
+  note        something to check on the photo: a balance that looks misread,
+              or a page that may be missing
   amount      one digit (or the sign) of the amount away from matching
   adjustment  the amounts are right and the register's arithmetic is wrong;
               not offered where a page seems to be missing
@@ -17,6 +18,10 @@ from money import format_cents
 
 def _money(c: int) -> str:
     return f"{c / 100:,.2f}"
+
+
+def _note(why: str) -> dict:
+    return {"kind": "note", "label": "", "why": why}
 
 
 def _one_digit_apart(a: int, b: int) -> bool:
@@ -38,9 +43,8 @@ def fixes(links: dict, uid: str, amount_confidence: str | None = None) -> list[d
         return []
     if diff is None:
         if r["balance_cents"] is None and here["expected"] is not None:
-            return [{"kind": "balance", "balance": format_cents(here["expected"]),
-                     "label": f"Use {_money(here['expected'])} as the balance",
-                     "why": "The balance couldn't be read; this is what the amounts lead to."}]
+            return [_note("The balance couldn't be read. The amounts lead to "
+                          f"{_money(here['expected'])}; type what the photo shows.")]
         return []
     if diff == 0:
         return []
@@ -49,10 +53,16 @@ def fixes(links: dict, uid: str, amount_confidence: str | None = None) -> list[d
     ra, rb = r["read_amount_cents"], r["read_balance_cents"]
     if ra is not None and rb is not None and here["prev_balance"] + ra == rb \
             and (ra, rb) != (r["amount_cents"], r["balance_cents"]):
-        out.append({"kind": "restore", "amount": format_cents(ra), "balance": format_cents(rb),
-                    "amount_kind": "debit" if ra < 0 else "credit", "adjustment": "",
-                    "label": f"Go back to {_money(ra)}, balance {_money(rb)}",
-                    "why": "That's how it was first read, and it matches. A later edit changed it."})
+        if rb == r["balance_cents"]:
+            out.append({"kind": "restore", "amount": format_cents(ra),
+                        "amount_kind": "debit" if ra < 0 else "credit", "adjustment": "",
+                        "label": f"Go back to {_money(ra)}",
+                        "why": "That's how it was first read, and it matches. "
+                               "A later edit changed it."})
+        else:
+            out.append(_note(f"This was first read as {_money(ra)}, balance {_money(rb)}, which "
+                             "matches. A later edit changed it. If the photo shows those "
+                             "numbers, type them back in."))
 
     above = links.get(here["prev_uid"])
     if above and above["diff"]:
@@ -62,26 +72,19 @@ def fixes(links: dict, uid: str, amount_confidence: str | None = None) -> list[d
                     "why": "Its balance is off too. Fix that one first; this one may then match."})
 
     if here["page_break"]:
-        out.append({"kind": "note", "label": "",
-                    "why": f"A page may be missing before this one: {here['page_break']}. "
-                           "Add the missing photo rather than an adjustment."})
+        out.append(_note(f"A page may be missing before this one: {here['page_break']}. "
+                         "Add the missing photo rather than an adjustment."))
 
     run = misread_run(links, uid)
-    if len(run) == 1:
-        out.append({"kind": "balance", "balance": format_cents(here["expected"]),
-                    "label": f"Change the balance to {_money(here['expected'])}",
-                    "why": "The next entry is off by the opposite amount, so this balance "
-                           "was probably misread. This fixes both."})
-
-    elif run:
-        a, b = r, links[run[-1]]["row"]
-        out.append({"kind": "balances",
-                    "label": f"Change {len(run)} balances by {-diff / 100:+,.2f} "
-                             f"(p{a['page_sequence']}.{a['entry_index']} to "
-                             f"p{b['page_sequence']}.{b['entry_index']})",
-                    "why": f"These balances are all off by the same amount, and it's undone "
-                           f"right after. Check the photo: this one should read "
-                           f"{_money(here['expected'])}. If it doesn't, use an adjustment."})
+    if run:
+        last = links[run[-1]]["row"]
+        which = "this balance was probably misread" if len(run) == 1 else \
+            (f"the balances from here to p{last['page_sequence']}.{last['entry_index']} "
+             "were probably misread")
+        out.append(_note(f"The difference is undone {'right after' if len(run) == 1 else 'later'}, "
+                         f"so {which}. Check whether the photo shows "
+                         f"{_money(here['expected'])} here. If it does, type it in; "
+                         "if not, use an adjustment."))
 
     need = r["amount_cents"] + diff
     reason = None

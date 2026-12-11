@@ -92,3 +92,19 @@ def test_pages_and_export(client):
     for path in ("/", "/review", "/ledger", "/categories"):
         assert client.get(path).status_code == 200
     assert "Safeway" in client.get("/api/export.csv?status=all").text
+
+
+def test_only_typing_changes_a_written_balance(client):
+    e = entries(client)
+    url = f"/api/entries/{e['p7.1']['row_uid']}/edit"
+    client.post(url, json={"balance": "1093.55"})      # off by 10, and undone right after
+    client.post(f"/api/entries/{e['p7.2']['row_uid']}/edit", json={"balance": "1043.55"})
+    before = entries(client)
+    assert before["p7.1"]["fixes"][0]["kind"] == "note"
+    for x in before.values():
+        assert all("balance" not in f for f in x["fixes"])
+
+    fix = next(f for f in before["p7.1"]["fixes"] if f["kind"] == "adjustment")
+    client.post(url, json={"adjustment": fix["adjustment"]})
+    after = entries(client)
+    assert {k: x["balance"] for k, x in after.items()} == {k: x["balance"] for k, x in before.items()}

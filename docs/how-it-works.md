@@ -35,12 +35,15 @@ offers likely fixes, best guess first:
 
 - the numbers as first read matched, and a later edit broke them
 - the entry above is off too, so fix that one first
-- this balance, or a run of balances, was misread by one amount
+- this balance, or a run of balances, looks misread, with what to look for
 - the amount is one digit or a sign away
 - an **adjustment**: the amounts are right and the register's own arithmetic
   isn't
 
-Check the photo before accepting one. A fix is saved as soon as you press it, and
+The balance is what's written on the paper, so the app never changes it. Only you
+can, by typing what the photo shows.
+
+Check the photo before accepting a fix. A fix is saved as soon as you press it, and
 a number you type is saved when you leave the field; every entry is then checked
 again. Each entry is compared with the balance *written* before it, so an
 adjustment explains the difference on its own entry and changes no other balance.
