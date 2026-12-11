@@ -1,4 +1,4 @@
-"""The app's web server: Intake, Review, Ledger and Categories on one address.
+"""The app's web server: Intake, Review, Ledger, Reports and Categories on one address.
 
 Intake runs `register.py intake` (or `rerun`) as a subprocess, one at a time,
 and the page polls its output. The Review page's API is in review_app.py.
@@ -203,6 +203,37 @@ def create_app() -> FastAPI:
         name = f"register-{status}-{time.strftime('%Y%m%d')}.csv"
         return Response(content="\ufeff" + text, media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+    @app.get("/reports")
+    def reports_page():
+        return FileResponse(str(static_dir / "report.html"))
+
+    def _report(start: str, end: str) -> dict:
+        import report
+        conn = _db()
+        try:
+            return report.build(conn, start, end)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        finally:
+            conn.close()
+
+    @app.get("/api/report")
+    def report_data(start: str = "", end: str = ""):
+        return _report(start, end)
+
+    @app.get("/api/report.csv")
+    def report_csv(view: str = "summary", start: str = "", end: str = ""):
+        import report
+        data = _report(start, end)
+        try:
+            text = report.to_csv(data, view)
+        except ValueError as e:
+            raise HTTPException(400, str(e))
+        dates = "-to-".join(d for d in (data["start"], data["end"]) if d) or "all-dates"
+        return Response(content="\ufeff" + text, media_type="text/csv; charset=utf-8",
+                        headers={"Content-Disposition":
+                                 f'attachment; filename="{view}-{dates}.csv"'})
 
     @app.get("/api/categories")
     def categories_data():

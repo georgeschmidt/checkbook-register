@@ -1,0 +1,37 @@
+/* Reports page; the header and toolbar come from sheet.css. */
+input[type="date"] { background: var(--panel-2); color: var(--text); color-scheme: dark;
+  border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; font-size: 13px; }
+.views { display: flex; }
+.views button { border-radius: 0; }
+.views button:first-child { border-radius: 6px 0 0 6px; }
+.views button:last-child { border-radius: 0 6px 6px 0; border-left: 0; }
+.views button.active { background: var(--accent); border-color: var(--accent); color: #06121f; font-weight: 600; }
+
+main { max-width: 980px; padding: 8px 18px 60px; }
+h2 { font-size: 17px; margin: 8px 0 12px; }
+.problem { color: var(--warn); }
+.problem ul { margin: 4px 0 12px; padding-left: 20px; }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--muted); font-weight: 500; }
+th, td { padding: 5px 14px 5px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+th:last-child, td:last-child { padding-right: 0; }
+.num { text-align: right; white-space: nowrap; }
+.date { white-space: nowrap; }
+td a { color: inherit; }
+tr.group td { font-weight: 600; padding-top: 14px; }
+tr.in-group td:first-child { padding-left: 18px; }
+tr.category th { color: var(--text); font-size: 15px; font-weight: 600; padding-top: 22px; }
+tr.subtotal td { font-weight: 600; }
+tr.total td { font-weight: 700; border-top: 2px solid var(--text); border-bottom: 0; padding-top: 9px; }
+
+@media print {
+  :root { --bg: #fff; --text: #000; --muted: #444; --line: #bbb; --warn: #000; }
+  header, .toolbar { display: none; }
+  body { font-size: 11px; }
+  main { max-width: none; padding: 0; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  tr.category { break-after: avoid; }
+  td a { text-decoration: none; }
+}

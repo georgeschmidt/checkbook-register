@@ -93,7 +93,7 @@ def test_rerun_deletes_and_reloads_from_the_saved_reading(client, conn):
 
 
 def test_pages_and_export(client):
-    for path in ("/", "/review", "/ledger", "/categories"):
+    for path in ("/", "/review", "/ledger", "/reports", "/categories"):
         assert client.get(path).status_code == 200
     assert "Safeway" in client.get("/api/export.csv?status=all").text
 
@@ -160,3 +160,46 @@ def test_void_without_a_balance_has_nothing_to_check(client):
     client.post(url + "/unlock", json={})
     client.post(url + "/edit", json={"amount": "0.00", "balance": ""})
     assert client.post(url + "/lock", json={}).json()["stage"] == "categories"
+
+
+def test_report(client):
+    e = entries(client)
+    approve(client, e["p7.0"], "Groceries")             # 2024-03-01   -54.20
+    approve(client, e["p7.1"], "Utilities")             # 2024-03-03  -120.00
+    approve(client, e["p8.0"], "Income")                # 2024-03-08 +2000.00
+    approve(client, e["p8.1"], "Groceries")             # 2024-03-10   -63.10
+
+    r = client.get("/api/report?start=2024-01-01&end=2024-12-31").json()
+    cats = [c for g in r["groups"] for c in g["categories"]]
+    assert [(c["category"], c["net"]) for c in cats] == [
+        ("Income", 200000), ("Groceries", -11730), ("Utilities", -12000)]  # group, then name
+    assert [x["date"] for x in cats[1]["lines"]] == ["2024-03-01", "2024-03-10"]
+    assert r["total"] == {"count": 4, "debit": -23730, "credit": 200000, "net": 176270}
+    assert r["waiting"] == 1                            # p7.2 isn't approved
+
+    # Both ends are included.
+    r = client.get("/api/report?start=2024-03-03&end=2024-03-08").json()
+    assert r["total"]["count"] == 2
+    assert client.get("/api/report?start=2025-01-01").json()["groups"] == []
+    assert client.get("/api/report?start=2024-03-03&end=2024-03-01").status_code == 400
+    assert client.get("/api/report?start=March").status_code == 400
+
+    text = client.get("/api/report.csv?view=transactions").text
+    assert text.count("Groceries") == 2 and "-63.10" in text
+    assert "Living,Groceries,2,-117.30,0.00,-117.30" in client.get("/api/report.csv").text
+
+    # Without a date it can't be in any range, so it's listed, not dropped.
+    client.post(f"/api/entries/{e['p8.1']['row_uid']}/edit", json={"date": ""})
+    r = client.get("/api/report?start=2024-01-01").json()
+    assert r["total"]["count"] == 3
+    assert [(x["where"], x["amount"]) for x in r["undated"]] == [("p8.1", -6310)]
+
+
+def test_report_counts_adjustments(client):
+    e = entries(client)["p7.2"]
+    fix = next(f for f in e["fixes"] if f["kind"] == "adjustment")
+    client.post(f"/api/entries/{e['row_uid']}/edit", json={"adjustment": fix["adjustment"]})
+    approve(client, e, "Dining")
+    r = client.get("/api/report").json()
+    assert {c["category"]: c["net"] for g in r["groups"] for c in g["categories"]} == {
+        "Dining": -4000, "Misc": 645}

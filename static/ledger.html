@@ -6,7 +6,7 @@
   <title>Register Ledger</title>
   <link rel="stylesheet" href="/static/vendor/jspreadsheet/jsuites.css" />
   <link rel="stylesheet" href="/static/vendor/jspreadsheet/jspreadsheet.css" />
-  <link rel="stylesheet" href="/static/sheet.css?v=3" />
+  <link rel="stylesheet" href="/static/sheet.css?v=4" />
 </head>
 <body>
   <header>
@@ -15,6 +15,7 @@
       <a href="/">Intake</a>
       <a href="/review">Review</a>
       <a href="/ledger" class="active">Ledger</a>
+      <a href="/reports">Reports</a>
       <a href="/categories">Categories</a>
     </nav>
     <span class="spacer"></span>
@@ -32,8 +33,8 @@
       </select>
     </label>
     <span class="legend" title="Tick to show only these rows">
-      <label><input type="checkbox" id="only-nocat" /><span class="swatch nocat"></span>no category</label>
-      <label><input type="checkbox" id="only-badsum" /><span class="swatch badsum"></span>splits don't add up</label>
+      <label class="nocat"><input type="checkbox" id="only-nocat" />no category</label>
+      <label class="badsum"><input type="checkbox" id="only-badsum" />splits don't add up</label>
     </span>
     <span class="spacer"></span>
     <label>Export

@@ -80,6 +80,10 @@ python register.py dashboard      # opens http://127.0.0.1:8770
 5. **Ledger.** Every split as one row. Edit categories and notes in place, or
    download a CSV.
 
+6. **Reports.** Pick dates (this year, last year, or your own) and see a summary
+   or every transaction, sorted by category. Print it or download a CSV. Only
+   approved entries count.
+
 If you correct a number and a later entry stops matching, that entry goes back
 to Totals, even if it was approved, and returns by itself once it matches.
 

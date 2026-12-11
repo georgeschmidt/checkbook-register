@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Reports</title>
+  <link rel="stylesheet" href="/static/sheet.css?v=4" />
+  <link rel="stylesheet" href="/static/report.css?v=1" />
+</head>
+<body>
+  <header>
+    <h1>Checkbook Register</h1>
+    <nav>
+      <a href="/">Intake</a>
+      <a href="/review">Review</a>
+      <a href="/ledger">Ledger</a>
+      <a href="/reports" class="active">Reports</a>
+      <a href="/categories">Categories</a>
+    </nav>
+  </header>
+
+  <div class="toolbar">
+    <div class="views" role="group" aria-label="Report">
+      <button type="button" data-view="summary">Summary</button>
+      <button type="button" data-view="transactions">Transactions</button>
+    </div>
+    <label>Dates
+      <select id="range">
+        <option value="this-year">This year</option>
+        <option value="last-year">Last year</option>
+        <option value="this-quarter">This quarter</option>
+        <option value="last-quarter">Last quarter</option>
+        <option value="this-month">This month</option>
+        <option value="last-month">Last month</option>
+        <option value="last-12">Last 12 months</option>
+        <option value="all">All dates</option>
+        <option value="custom">Custom</option>
+      </select>
+    </label>
+    <label>From <input type="date" id="from" /></label>
+    <label>to <input type="date" id="to" /></label>
+    <span class="spacer"></span>
+    <button type="button" id="print">Print</button>
+    <a class="button" id="csv" href="#">Download CSV</a>
+  </div>
+
+  <main>
+    <h2 id="title"></h2>
+    <p id="error" class="problem hidden"></p>
+    <div id="left-out"></div>
+    <div id="report"></div>
+  </main>
+
+  <script src="/static/report.js?v=1"></script>
+</body>
+</html>

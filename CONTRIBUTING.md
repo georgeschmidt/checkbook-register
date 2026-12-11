@@ -41,7 +41,7 @@ data folder before pulling a change that touches `_migrate` in `db.py`.
 | `confidence.py` | the confidence measure and its track record |
 | `learn.py` | approved entries to rules |
 | `cropper.py`, `rulelines.py`, `layout.py` | finding entries on the photo |
-| `dashboard.py`, `review_app.py`, `ledger.py` | the web server and its API |
+| `dashboard.py`, `review_app.py`, `ledger.py`, `report.py` | the web server and its API |
 | `db.py`, `money.py`, `textnorm.py` | database, cents, text helpers |
 | `sheets.py` | Google Sheets (see `docs/google-sheets.md`) |
 | `static/` | the pages: plain HTML, CSS and JavaScript, no build step |
