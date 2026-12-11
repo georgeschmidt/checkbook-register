@@ -173,7 +173,7 @@ def _finish(conn) -> None:
     import workflow
     n = workflow.counts(conn)
     say("== Ready for review")
-    say(f"Amounts to check: {n['amounts']}   Categories to check: {n['categories']}")
+    say(f"Totals to check: {n['amounts']}   Categories to check: {n['categories']}")
 
 
 # --- entry points -------------------------------------------------------------

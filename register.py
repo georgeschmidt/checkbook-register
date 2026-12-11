@@ -274,7 +274,7 @@ def cmd_status(args) -> int:
     counts = workflow.counts(conn)
     print("Transactions by status:")
     for k in workflow.STAGES:
-        print(f"  {k:13} {counts.get(k, 0)}")
+        print(f"  {'totals' if k == 'amounts' else k:13} {counts.get(k, 0)}")
 
     fails = balance_check.failures(conn)
     if fails:

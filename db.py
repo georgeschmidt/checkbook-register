@@ -2,7 +2,7 @@
 
 The local DB is the single staging area. Rows move through a status machine:
     needs_review -> approved -> pushed   (+ terminal 'rejected')
-workflow.py splits needs_review into the Amounts and Categories review steps.
+workflow.py splits needs_review into the Totals and Categories review steps.
 
 All money is stored as signed INTEGER cents (never float) so the running
 balance check is exact.
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS transactions (
   sections INTEGER,      -- ruled sections used: NULL auto, 0 shares above, 1-3
   section_pin INTEGER,   -- reviewer-set first section on the page (NULL auto)
   adjustment_cents INTEGER,     -- the register's own arithmetic error, if any
-  amounts_locked INTEGER,       -- 1 once the reviewer finished the Amounts step
+  amounts_locked INTEGER,       -- 1 once the reviewer locked the total, 0 unlocked it
   read_amount_cents INTEGER, read_balance_cents INTEGER,   -- as first read
   suggestion TEXT        -- JSON: intake confidence + what was suggested
 );
@@ -163,7 +163,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
 def _migrate_two_step_review(conn) -> None:
     """Add the two-step review columns. Entries approved before this existed
     count as locked; the ones whose balance doesn't reconcile show up in the
-    Amounts step anyway (workflow.stage looks at the balance, too)."""
+    Totals step anyway (workflow.stage looks at the balance, too)."""
     if conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone():
         backup(conn, "twostep")
     for col, typ in (("adjustment_cents", "INTEGER"), ("read_amount_cents", "INTEGER"),

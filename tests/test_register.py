@@ -52,6 +52,10 @@ def test_unbalanced_entry_needs_an_adjustment(client):
     assert [(r["amount"], r["category"]) for r in adj] == [("6.45", "Misc")]
 
 
+def unlock(client, e):
+    assert client.post(f"/api/entries/{e['row_uid']}/unlock", json={}).status_code == 200
+
+
 def approve(client, e, category):
     url = f"/api/entries/{e['row_uid']}"
     assert client.post(url + "/lock", json={"start_ok": True}).status_code == 200
@@ -65,7 +69,7 @@ def test_approving_teaches_the_next_entry(client):
     approve(client, e["p7.0"], "Groceries")           # Safeway
     later = entries(client)["p8.1"]                   # Safeway again
     assert later["splits"][0]["category"] == "Groceries"
-    assert later["status"] == "amounts"               # suggested, not approved
+    assert later["status"] == "categories"            # suggested, not approved
 
 
 def test_approved_entry_returns_when_its_balance_breaks(client):
@@ -83,7 +87,7 @@ def test_rerun_deletes_and_reloads_from_the_saved_reading(client, conn):
     intake.rerun(conn, ["2024-03_p07.jpg"])
     e = entries(client)
     assert len(e) == 5
-    assert e["p7.0"]["status"] == "amounts"
+    assert e["p7.0"]["status"] == "amounts"            # nothing earlier to check against
     assert e["p8.1"]["splits"][0]["category"] != "Groceries"    # forgotten again
     assert list(config.DATA_DIR.glob("register.db.bak-rerun-*"))
 
@@ -97,6 +101,7 @@ def test_pages_and_export(client):
 def test_only_typing_changes_a_written_balance(client):
     e = entries(client)
     url = f"/api/entries/{e['p7.1']['row_uid']}/edit"
+    unlock(client, e["p7.1"])
     client.post(url, json={"balance": "1093.55"})      # off by 10, and undone right after
     client.post(f"/api/entries/{e['p7.2']['row_uid']}/edit", json={"balance": "1043.55"})
     before = entries(client)
@@ -115,6 +120,7 @@ def test_confidence_follows_a_correction_above(client, conn):
     import suggest
     e = entries(client)
     above = f"/api/entries/{e['p8.0']['row_uid']}/edit"
+    unlock(client, e["p8.0"])
     client.post(above, json={"balance": "3020.00"})         # misread: p8.1 is now off too
     suggest.refresh(conn)
     assert "doesn't match" in entries(client)["p8.1"]["score"]["why"]
@@ -125,3 +131,32 @@ def test_confidence_follows_a_correction_above(client, conn):
     assert confidence.load(conn.execute(
         "SELECT * FROM transactions WHERE row_uid = ?",
         (e["p8.1"]["row_uid"],)).fetchone())["balance_read"]
+
+
+def test_matching_entries_skip_totals(client):
+    e = entries(client)
+    assert {k: x["status"] for k, x in e.items()} == {
+        "p7.0": "amounts",                              # no earlier balance
+        "p7.1": "categories", "p7.2": "amounts",        # p7.2 is off by 6.45
+        "p8.0": "categories", "p8.1": "categories"}
+
+    url = f"/api/entries/{e['p7.1']['row_uid']}"
+    client.post(url + "/unlock", json={})               # asked for, so it stays
+    assert entries(client)["p7.1"]["status"] == "amounts"
+    assert client.post(url + "/lock", json={}).json()["stage"] == "categories"
+
+    # Correcting one entry clears the next one as well.
+    client.post(url + "/unlock", json={})
+    client.post(url + "/edit", json={"balance": "1090.00"})
+    client.post(url + "/edit", json={"balance": "1083.55"})
+    client.post(f"/api/entries/{e['p7.2']['row_uid']}/edit", json={"balance": "1043.55"})
+    assert entries(client)["p7.2"]["status"] == "categories"
+    assert entries(client)["p8.0"]["status"] == "amounts"
+
+
+def test_void_without_a_balance_has_nothing_to_check(client):
+    e = entries(client)["p7.1"]
+    url = f"/api/entries/{e['row_uid']}"
+    client.post(url + "/unlock", json={})
+    client.post(url + "/edit", json={"amount": "0.00", "balance": ""})
+    assert client.post(url + "/lock", json={}).json()["stage"] == "categories"

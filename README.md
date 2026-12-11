@@ -72,15 +72,16 @@ python register.py dashboard      # opens http://127.0.0.1:8770
 1. **Categories.** Replace the starter list with your own.
 2. **Intake.** Put photos of register pages in the data folder's `images/` and
    press **Run intake**. Reading takes several minutes a page.
-3. **Review, step 1: Amounts.** Check the amount and balance against the photo.
+3. **Review, step 1: Totals.** Only entries whose balance doesn't match, or can't
+   be checked, wait here. Check the total and balance against the photo.
    Lock each entry once its balance matches.
-4. **Review, step 2: Categories.** Amounts are locked. Confirm the category or
+4. **Review, step 2: Categories.** Totals are locked. Confirm the category or
    splits and approve. Enter does the main action.
 5. **Ledger.** Every split as one row. Edit categories and notes in place, or
    download a CSV.
 
 If you correct a number and a later entry stops matching, that entry goes back
-to Amounts, even if it was approved, and returns by itself once it matches.
+to Totals, even if it was approved, and returns by itself once it matches.
 
 **Re-run chosen pages**, on the Intake page, deletes those pages' entries and
 loads them again from the saved readings. It is for checking changed code, and

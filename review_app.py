@@ -1,6 +1,6 @@
 """The Review page's API (mounted on the dashboard app).
 
-Review has two steps (workflow.py). Amounts: check the amount and balance
+Review has two steps (workflow.py). Totals: check the amount and balance
 against the photo until the running balance matches, then lock them.
 Categories: confirm the category or splits of the locked amount and approve,
 which updates the learned rules and the remaining suggestions.
@@ -288,7 +288,7 @@ def set_layout(row_uid: str, payload: LayoutPayload):
 @router.post("/api/entries/{row_uid}/edit")
 def edit(row_uid: str, payload: EditPayload):
     """Change an entry's fields. Amount, kind, balance and adjustment only
-    change in the Amounts step."""
+    change in the Totals step."""
     conn = db.connect()
     try:
         row = _need(conn, row_uid)
@@ -313,7 +313,7 @@ def edit(row_uid: str, payload: EditPayload):
         money = {k: v for k, v in money.items() if (v or None) != (row[k] or None)
                  or (v is None) != (row[k] is None)}
         if money and workflow.stage_of(conn, row_uid) != "amounts":
-            raise HTTPException(409, "the amounts are locked; use Unlock amounts first")
+            raise HTTPException(409, "the total is locked; use Unlock total first")
         changed = learn.apply_field_edits(conn, row_uid, {**edits, **money})
         # A changed number can fix or break the running balance here and on
         # every later entry, so re-check the whole register.
@@ -329,13 +329,14 @@ def edit(row_uid: str, payload: EditPayload):
 
 @router.post("/api/entries/{row_uid}/lock")
 def lock(row_uid: str, payload: LockPayload):
-    """Finish the Amounts step: only when the running balance matches."""
+    """Finish the Totals step: only when the running balance matches."""
     conn = db.connect()
     try:
         row = _need(conn, row_uid)
         if row["status"] == "rejected":
             raise HTTPException(400, "reopen this entry first")
-        if row["amount_cents"] is None or row["balance_cents"] is None:
+        if not workflow.is_blank_void(row) and \
+                (row["amount_cents"] is None or row["balance_cents"] is None):
             raise HTTPException(400, "fill in the amount and the balance first")
         here = balance_check.chain(conn)[row_uid]
         if here["start"]:
@@ -354,7 +355,7 @@ def lock(row_uid: str, payload: LockPayload):
 
 @router.post("/api/entries/{row_uid}/unlock")
 def unlock(row_uid: str):
-    """Back to the Amounts step. Categories are kept."""
+    """Back to the Totals step. Categories are kept."""
     conn = db.connect()
     try:
         was = _need(conn, row_uid)["status"]
@@ -374,7 +375,7 @@ def approve(row_uid: str):
     try:
         row = _need(conn, row_uid)
         if workflow.stage_of(conn, row_uid) not in ("categories", "approved"):
-            raise HTTPException(409, "finish the Amounts step first")
+            raise HTTPException(409, "finish the Totals step first")
         splits = db.get_splits(conn, row_uid)
         if any(s["amount_cents"] is None for s in splits):
             raise HTTPException(400, "every split needs a readable amount")
@@ -382,7 +383,7 @@ def approve(row_uid: str):
             raise HTTPException(400, "every split needs a category before approval")
         if not workflow.splits_add_up(row, splits):
             raise HTTPException(400, "can't approve yet: the splits don't add up to the amount")
-        db.update_transaction(conn, row_uid, status="approved")
+        db.update_transaction(conn, row_uid, status="approved", amounts_locked=1)
         conn.execute("UPDATE splits SET category_src = 'manual' WHERE row_uid = ?", (row_uid,))
         conn.commit()
         _relearn(conn)
@@ -438,7 +439,7 @@ def set_splits(row_uid: str, payload: SplitsPayload):
         if row is None:
             raise HTTPException(404, "unknown row")
         if workflow.stage_of(conn, row_uid) == "amounts":
-            raise HTTPException(409, "finish the Amounts step first")
+            raise HTTPException(409, "finish the Totals step first")
         # Categories already on the entry stay allowed after being retired.
         valid = set(db.active_categories(conn)) | {
             s["category"] for s in db.get_splits(conn, row_uid)}

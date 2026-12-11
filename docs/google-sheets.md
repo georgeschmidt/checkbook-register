@@ -4,7 +4,7 @@ The app once copied approved entries to a Google Sheet. Nothing in the menu uses
 this now, but the commands are still here.
 
 > **`push` is out of date.** It was written before balance adjustments and the
-> Amounts step. It doesn't send adjustment lines, and doesn't hold back approved
+> Totals step. It doesn't send adjustment lines, and doesn't hold back approved
 > entries whose balance no longer matches. Update `sheets.py` before relying on it.
 
 1. `pip install -r requirements-google.txt`

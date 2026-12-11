@@ -1,12 +1,17 @@
 """Where each entry is in review.
 
-    amounts     check the amount and balance until the running balance matches
-    categories  amounts are locked; confirm the category or splits
+    amounts     shown as "Totals": check the entry's total and balance until the
+                running balance matches
+    categories  the total is settled; confirm the category or splits
     approved / pushed / rejected
 
 The stage is worked out, not stored. An approved entry whose balance stops
 reconciling (because an earlier number was corrected) goes back to `amounts`,
 and returns to `approved` by itself once the balance matches again.
+
+An entry whose balance already matches skips Totals: there is nothing to fix.
+One that can't be checked (no earlier balance, or an unreadable number) waits
+there until the reviewer locks it, and so does one the reviewer unlocked.
 """
 
 import db
@@ -19,10 +24,21 @@ def splits_add_up(row, splits) -> bool:
     return bool(amts) and None not in amts and sum(amts) == row["amount_cents"]
 
 
+def is_blank_void(row) -> bool:
+    """A voided check with no balance written beside it: nothing to check."""
+    return row["amount_cents"] == 0 and row["balance_cents"] is None
+
+
 def stage(row, splits) -> str:
     if row["status"] in ("rejected", "pushed"):
         return row["status"]
-    if not row["amounts_locked"] or row["balance_ok"] == 0:
+    if row["balance_ok"] == 0:
+        return "amounts"
+    # 1: locked by the reviewer. 0: unlocked by the reviewer. None: neither.
+    locked = row["amounts_locked"]
+    if locked is None:
+        locked = row["balance_ok"] == 1 or is_blank_void(row)
+    if not locked:
         return "amounts"
     if row["status"] == "approved" and splits_add_up(row, splits):
         return "approved"

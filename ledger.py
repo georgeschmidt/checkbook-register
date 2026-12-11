@@ -102,7 +102,7 @@ def ledger_rows(conn, status: str | None = "active") -> list[dict]:
                 "balance": format_cents(e["balance_cents"]) if first else "",
                 "category": s["category"] or "",
                 "group": groups.get(s["category"] or "", ""),
-                "status": {"amounts": "check amounts",
+                "status": {"amounts": "check total",
                            "categories": "check category"}.get(stage, stage),
                 "confidence": score.get("level", "") if first else "",
                 "why": confidence.why(score) if first else "",

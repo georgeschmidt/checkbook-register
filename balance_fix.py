@@ -1,4 +1,4 @@
-"""Likely fixes for an entry whose running balance doesn't match (Amounts step).
+"""Likely fixes for an entry whose running balance doesn't match (Totals step).
 
 The balance is what is written on the paper, so nothing here ever changes it:
 where it looks misread, the reviewer is told what to look for and types it.

@@ -2,7 +2,7 @@
 
 ```
 photo ─ straighten ─ Claude reads it ─ load + balance check ─ suggest splits
-      and categories ─ [you: Amounts] ─ [you: Categories] ─ ledger ─ learn
+      and categories ─ [you: Totals] ─ [you: Categories] ─ ledger ─ learn
 ```
 
 Intake does everything up to your review. Money is stored as whole cents, so

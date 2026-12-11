@@ -1,6 +1,6 @@
 "use strict";
 
-// Review page. Two steps: Amounts (make the running balance match, then lock),
+// Review page. Two steps: Totals (make the running balance match),
 // then Categories (confirm the category or splits, then approve).
 // No build step, no framework.
 
@@ -30,12 +30,12 @@ function fmtConfidence(entry, field) {
   return fc && fc[field] ? fc[field] : "";
 }
 
-const LABELS = { amounts: "Amounts", categories: "Categories", approved: "Approved",
+const LABELS = { amounts: "Totals", categories: "Categories", approved: "Approved",
                  rejected: "Rejected", all: "All", pushed: "Pushed" };
 
 async function loadAll() {
   const summary = await api("/api/summary");
-  // Amounts come first; when they're done, move on to the categories.
+  // Totals come first; when they're done, move on to the categories.
   if (state.status === "amounts" && !summary.amounts && summary.categories) {
     state.status = "categories";
   }
@@ -165,7 +165,7 @@ function renderStep(e) {
   $("#splits-panel").classList.toggle("hidden", amounts);
   $("#start-ok").classList.toggle("hidden", !(amounts && e.start));
   $("#next").classList.toggle("hidden", !["amounts", "categories"].includes(e.status));
-  $("#next").textContent = amounts ? "Lock amounts »" : "Approve »";
+  $("#next").textContent = amounts ? "Lock total »" : "Approve »";
   $("#unlock").classList.toggle("hidden", !["categories", "approved"].includes(e.status));
   $("#reopen").classList.toggle("hidden", !["approved", "rejected"].includes(e.status));
   $("#reject").classList.toggle("hidden", e.status === "rejected");
@@ -182,7 +182,7 @@ function fmt(cents) {
   return (cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2 });
 }
 
-// Live arithmetic for the Amounts step: before + amount (+ adjustment) = balance.
+// Live arithmetic for the Totals step: before + amount (+ adjustment) = balance.
 function updateCheck() {
   const e = current();
   const el = $("#check");
@@ -192,6 +192,11 @@ function updateCheck() {
   let amount = money(getVal("amount"));
   const kind = getVal("amount_kind");
   if (kind) amount = kind === "debit" ? -Math.abs(amount) : Math.abs(amount);
+  if (amount === 0 && !getVal("balance")) {       // a void with no balance written
+    el.textContent = "Voided, with no balance written: nothing to check.";
+    $("#next").disabled = false;
+    return;
+  }
   const balance = money(getVal("balance"));
   const adjText = getVal("adjustment");
   const adj = adjText ? money(adjText) : 0;
@@ -293,11 +298,11 @@ async function refreshAfterSave(saved) {
     if (now.row_uid === saved.row_uid) flash("Saved");
     return;
   }
-  // It was locked before and matches again, so it isn't in this list any more.
+  // It matches now, so it isn't in this list any more.
   const next = entries[idx] || entries[entries.length - 1];
   state.current = next ? next.row_uid : null;
   if (next) select(next.row_uid); else await loadAll();
-  flash(`p${saved.page_sequence}.${saved.entry_index} saved. It matches now, so it has left Amounts.`);
+  flash(`p${saved.page_sequence}.${saved.entry_index} saved. It matches now, so it has left Totals.`);
 }
 
 // Wait for a save in progress. False if that moved on to another entry, so a
@@ -516,7 +521,7 @@ async function next() {
     await storeEdits();
     if (e.status === "amounts") {
       await api(`/api/entries/${e.row_uid}/lock`, jsonBody({ start_ok: $("#start-ok-box").checked }));
-      await advanceAfterAction("Amounts locked");
+      await advanceAfterAction("Total locked");
     } else {
       await api(`/api/entries/${e.row_uid}/approve`, jsonBody({}));
       await advanceAfterAction("Approved");
@@ -530,7 +535,7 @@ async function unlock() {
     const uid = state.current;
     await api(`/api/entries/${uid}/unlock`, jsonBody({}));
     await show("amounts", uid);
-    flash("Amounts unlocked");
+    flash("Total unlocked");
   } catch (err) { flash("Error: " + err.message, true); }
 }
 
