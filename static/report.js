@@ -36,11 +36,18 @@ function longDate(text) {
     { year: "numeric", month: "long", day: "numeric" });
 }
 
+// Within one year the period in the heading already says which year it is.
+function shortDate(text, withYear) {
+  const [y, m, d] = text.split("-").map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString("en-US",
+    { month: "short", day: "numeric", ...(withYear && { year: "numeric" }) });
+}
+
 function period(r) {
   if (r.start && r.end) return `${longDate(r.start)} to ${longDate(r.end)}`;
-  if (r.start) return `from ${longDate(r.start)}`;
-  if (r.end) return `up to ${longDate(r.end)}`;
-  return "all dates";
+  if (r.start) return `From ${longDate(r.start)}`;
+  if (r.end) return `Up to ${longDate(r.end)}`;
+  return "All dates";
 }
 
 // --- drawing ----------------------------------------------------------------
@@ -51,59 +58,83 @@ function el(tag, cls, ...children) {
   node.append(...children);
   return node;
 }
-const money = (cents) => (cents / 100).toLocaleString("en-US",
+const money = (cents) => (cents < 0 ? "\u2212" : "") + (Math.abs(cents) / 100).toLocaleString("en-US",
   { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const num = (cents) => el("td", "num", cents ? money(cents) : "");
-const net = (cents) => el("td", "num", money(cents));
+// Debits are stored as negative; their column or label already says so.
+const debit = (cents) => el("td", "num", cents ? money(-cents) : "");
+const credit = (cents) => el("td", "num", cents ? money(cents) : "");
+const net = (cents) => el("td", "num net", money(cents));
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
-function head(columns) {
-  return el("thead", "", el("tr", "", ...columns.map(([name, cls]) => el("th", cls, name))));
+// columns: [heading, class]; the class also sets the column's width.
+function table(cls, columns, body) {
+  return el("table", cls,
+    el("thead", "", el("tr", "", ...columns.map(([name, c]) => el("th", c, name)))), body);
+}
+
+function figures(r) {
+  const figure = (name, cents) => el("div", "", el("dt", "", name), el("dd", "", money(cents)));
+  $("#figures").replaceChildren(...(r.total.count ? [figure("Credits", r.total.credit),
+    figure("Debits", -r.total.debit), figure("Net", r.total.net)] : []));
+}
+
+// "Home:Repairs" listed under "Home" only needs to say "Repairs".
+function nameInGroup(category, group) {
+  const rest = category.startsWith(`${group}:`) ? category.slice(group.length + 1).trim() : "";
+  return rest || category;
 }
 
 function summaryTable(r) {
   const body = el("tbody");
-  const row = (cls, name, x) => el("tr", cls, el("td", "", name), el("td", "num", String(x.count)),
-    num(x.debit), num(x.credit), net(x.net));
+  const row = (cls, name, x) => el("tr", cls, el("td", "", name), el("td", "num count", String(x.count)),
+    debit(x.debit), credit(x.credit), net(x.net));
   for (const g of r.groups) {
     const grouped = g.categories.length > 1;
     if (grouped) body.append(row("group", g.group, g));
     for (const c of g.categories) {
-      const link = el("a", "", c.category);
+      const link = el("a", "", grouped ? nameInGroup(c.category, g.group) : c.category);
       link.href = "#";
-      link.title = "Show these transactions";
+      link.title = `Show the transactions in ${c.category}`;
+      link.dataset.category = c.category;
       link.addEventListener("click", (ev) => { ev.preventDefault(); openCategory(c.category); });
-      body.append(row(grouped ? "in-group" : "", link, c));
+      body.append(row(grouped ? "in-group" : "alone", link, c));
     }
   }
   body.append(row("total", "Total", r.total));
-  return el("table", "", head([["Category"], ["Transactions", "num"], ["Debit", "num"],
-    ["Credit", "num"], ["Net", "num"]]), body);
+  return table("summary", [["Category"], ["Transactions", "num count"], ["Debit", "num amount"],
+    ["Credit", "num amount"], ["Net", "num amount"]], body);
 }
 
 function transactionsTable(r) {
   const body = el("tbody");
-  const sum = (cls, name, cents) => {
-    const label = el("td", "", name);
-    label.colSpan = 4;
-    return el("tr", cls, label, net(cents));
+  const categories = r.groups.flatMap((g) => g.categories);
+  const years = new Set(categories.flatMap((c) => c.lines.map((x) => x.date.slice(0, 4))));
+  // Debits and credits are totalled in their own columns; the net is only
+  // spelled out where there are both.
+  const sums = (cls, name, x) => {
+    const about = plural(x.count, "transaction", "transactions")
+      + (x.debit && x.credit ? `, net ${money(x.net)}` : "");
+    const label = el("th", "", name, " ", el("span", "about", about));
+    label.colSpan = 3;
+    return el("tr", cls, label, debit(x.debit), credit(x.credit));
   };
-  for (const c of r.groups.flatMap((g) => g.categories)) {
-    const title = el("th", "", c.category);
-    title.colSpan = 5;
-    const row = el("tr", "category", title);
+  for (const c of categories) {
+    const row = sums("category", c.category, c);
     row.dataset.category = c.category;
     body.append(row);
     for (const x of c.lines) {
-      const tr = el("tr", "", el("td", "date", x.date), el("td", "", x.check_number),
-        el("td", "", x.payee), el("td", "", x.notes), net(x.amount));
+      const payee = el("td", "", x.payee);
+      if (x.notes) payee.append(el("div", "memo", x.notes));
+      const tr = el("tr", "line", el("td", "date", shortDate(x.date, years.size > 1)),
+        el("td", "check", x.check_number), payee,
+        debit(Math.min(x.amount, 0)), credit(Math.max(x.amount, 0)));
       tr.title = `Entry ${x.where}`;
       body.append(tr);
     }
-    body.append(sum("subtotal", `${c.category}: ${plural(c.count, "transaction", "transactions")}`, c.net));
   }
-  body.append(sum("total", "Total", r.total.net));
-  return el("table", "", head([["Date"], ["Check #"], ["Payee"], ["Notes"], ["Amount", "num"]]), body);
+  body.append(sums("total", "Total", r.total));
+  return table("transactions", [["Date", "date"], ["Check #", "check"], ["Payee"],
+    ["Debit", "num amount"], ["Credit", "num amount"]], body);
 }
 
 function leftOut(r) {
@@ -130,7 +161,10 @@ function draw() {
   }
   const r = state.report;
   if (!r) return;
-  $("#title").textContent = `${state.view === "summary" ? "Summary" : "Transactions"} by category, ${period(r)}`;
+  $("#title").textContent = `${state.view === "summary" ? "Summary" : "Transactions"} by category`;
+  $("#period").textContent = period(r);
+  document.title = `${$("#title").textContent}, ${period(r)}`;   // the name offered for a saved PDF
+  figures(r);
   leftOut(r);
   $("#report").replaceChildren(!r.total.count ? el("p", "", "No approved entries in these dates.")
     : state.view === "summary" ? summaryTable(r) : transactionsTable(r));
@@ -173,7 +207,7 @@ async function load() {
   $("#error").textContent = problem && problem[0].toUpperCase() + problem.slice(1) + ".";
   $("#error").classList.toggle("hidden", !problem);
   $("#csv").classList.toggle("hidden", !report);
-  if (!report) for (const id of ["#title", "#left-out", "#report"]) $(id).replaceChildren();
+  if (!report) for (const id of ["#title", "#period", "#figures", "#left-out", "#report"]) $(id).replaceChildren();
   draw();
 }
 

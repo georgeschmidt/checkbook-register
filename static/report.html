@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Register Reports</title>
   <link rel="stylesheet" href="/static/sheet.css?v=4" />
-  <link rel="stylesheet" href="/static/report.css?v=1" />
+  <link rel="stylesheet" href="/static/report.css?v=2" />
 </head>
 <body>
   <header>
@@ -45,12 +45,17 @@
   </div>
 
   <main>
-    <h2 id="title"></h2>
     <p id="error" class="problem hidden"></p>
+    <div class="masthead">
+      <p class="source">Checkbook Register</p>
+      <h2 id="title"></h2>
+      <p id="period"></p>
+    </div>
+    <dl id="figures"></dl>
     <div id="left-out"></div>
     <div id="report"></div>
   </main>
 
-  <script src="/static/report.js?v=1"></script>
+  <script src="/static/report.js?v=2"></script>
 </body>
 </html>
