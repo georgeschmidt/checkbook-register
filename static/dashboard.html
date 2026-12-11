@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Register Intake</title>
-  <link rel="stylesheet" href="/static/dashboard.css?v=4" />
+  <link rel="stylesheet" href="/static/dashboard.css?v=5" />
 </head>
 <body>
   <header>
@@ -22,8 +22,10 @@
     <section>
       <h2>New photos</h2>
       <p id="new-photos" class="desc"></p>
+      <p class="desc">Add photos of register pages with a webcam, or put them in <span id="images-dir"></span></p>
       <div class="buttons">
         <button id="run" class="primary">Run intake</button>
+        <button id="open-camera">Use webcam</button>
         <a id="to-review" class="button" href="/review"></a>
       </div>
     </section>
@@ -52,7 +54,29 @@
       <div class="buttons"><button id="rerun" class="danger" disabled>Re-run chosen pages</button></div>
     </section>
   </main>
+
+  <dialog id="camera" aria-label="Photograph a register page">
+    <div id="cam-view">
+      <video id="cam-video" playsinline muted></video>
+      <canvas id="cam-still" class="hidden"></canvas>
+      <div id="cam-count" class="hidden"></div>
+    </div>
+    <p id="cam-msg" role="status"></p>
+    <div class="buttons">
+      <button type="button" id="cam-take" class="primary" data-when="wait live">Take photo</button>
+      <button type="button" id="cam-cancel" data-when="count">Cancel</button>
+      <button type="button" id="cam-use" class="primary" data-when="still">Use photo</button>
+      <button type="button" id="cam-retake" data-when="still">Retake</button>
+      <button type="button" id="cam-turn" data-when="still">Rotate</button>
+      <label data-when="wait live"><input type="checkbox" id="cam-delay" /> 3-second countdown</label>
+      <label id="cam-device-label" class="hidden">Camera <select id="cam-device"></select></label>
+      <span class="spacer"></span>
+      <button type="button" id="cam-done">Done</button>
+    </div>
+  </dialog>
+
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=3"></script>
+  <script src="/static/dashboard.js?v=4"></script>
+  <script src="/static/camera.js?v=1"></script>
 </body>
 </html>

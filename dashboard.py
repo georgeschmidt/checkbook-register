@@ -9,7 +9,7 @@ import subprocess
 import threading
 import time
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -129,6 +129,22 @@ def create_app() -> FastAPI:
     @app.get("/api/intake/job")
     def intake_job():
         return job.state()
+
+    @app.post("/api/intake/photo")
+    async def intake_photo(request: Request):
+        """A webcam photo, as the JPEG itself. Insisting on this content type
+        also keeps other websites from posting here."""
+        if request.headers.get("content-type") != "image/jpeg":
+            raise HTTPException(415, "send a JPEG photo")
+        data = bytearray()
+        async for chunk in request.stream():
+            data += chunk
+            if len(data) > intake.MAX_PHOTO_BYTES:
+                raise HTTPException(413, "this photo is too large")
+        try:
+            return {"name": intake.save_photo(bytes(data))}
+        except ValueError as e:
+            raise HTTPException(400, str(e))
 
     @app.post("/api/intake/run")
     def intake_run():

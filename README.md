@@ -70,8 +70,10 @@ python register.py dashboard      # opens http://127.0.0.1:8770
 ```
 
 1. **Categories.** Replace the starter list with your own.
-2. **Intake.** Put photos of register pages in the data folder's `images/` and
-   press **Run intake**. Reading takes several minutes a page.
+2. **Intake.** Put photos of register pages in the data folder's `images/`, or
+   take them with **Use webcam**. Then press **Run intake**. Reading takes several
+   minutes a page. Fill the picture with one page; sharp photos are read best, and
+   a phone usually takes sharper ones than a built-in webcam.
 3. **Review, step 1: Totals.** Only entries whose balance doesn't match, or can't
    be checked, or that have no full date, wait here. Check them against the photo.
    Lock each entry once its balance matches.

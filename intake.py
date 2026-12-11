@@ -12,6 +12,7 @@ and shows the output live. Lines starting with "== " are step headings and
 lines starting with "! " are problems.
 """
 
+import io
 import json
 import os
 import subprocess
@@ -26,6 +27,7 @@ import suggest
 
 PROMPT_EXTRACT = "prompts/extract_register.md"
 PROMPT_CATEGORIZE = "prompts/categorize.md"
+MAX_PHOTO_BYTES = 40_000_000
 
 
 class IntakeError(Exception):
@@ -45,6 +47,34 @@ def new_photos() -> list[str]:
     read = {p.stem for d in (config.INBOX_DIR, config.INBOX_DONE_DIR) for p in d.glob("*.json")}
     return sorted(p.name for p in config.IMAGES_DIR.iterdir()
                   if p.is_file() and p.suffix.lower() in config.IMAGE_EXTS and p.stem not in read)
+
+
+def save_photo(data: bytes) -> str:
+    """Put a webcam photo (JPEG) in images/ and return its file name. The user
+    has already turned it the right way up, so it also goes in originals/, which
+    tells _straighten to leave it alone."""
+    from PIL import Image
+    try:
+        with Image.open(io.BytesIO(data), formats=["JPEG"]) as im:
+            im.load()
+    except Exception as e:
+        raise ValueError("this isn't a readable JPEG photo") from e
+    originals = config.IMAGES_DIR / "originals"
+    originals.mkdir(parents=True, exist_ok=True)
+    stem = time.strftime("webcam_%Y%m%d_%H%M%S")
+    n = 1
+    while True:
+        name = f"{stem}.jpg" if n == 1 else f"{stem}_{n}.jpg"
+        try:
+            with open(originals / name, "xb") as f:        # never over another photo
+                f.write(data)
+            break
+        except FileExistsError:
+            n += 1
+    part = config.IMAGES_DIR / f"{name}.part"              # intake never sees half a photo
+    part.write_bytes(data)
+    part.replace(config.IMAGES_DIR / name)
+    return name
 
 
 def saved_readings() -> dict[str, Path]:

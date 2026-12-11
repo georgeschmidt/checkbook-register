@@ -47,7 +47,8 @@ async function loadOverview() {
   const n = overview.new_photos;
   $("#new-photos").textContent = n.length
     ? `${n.length} waiting: ${n.join(", ")}`
-    : `None. Put photos of register pages in ${overview.images_dir}`;
+    : "None waiting.";
+  $("#images-dir").textContent = overview.images_dir;
   const c = overview.counts;
   $("#to-review").textContent = c.amounts + c.categories
     ? `Review ${c.amounts + c.categories} entries` : "Nothing to review";

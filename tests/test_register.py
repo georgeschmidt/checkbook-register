@@ -291,3 +291,24 @@ def test_old_notes_become_intake_notes(client, conn):
     notes = [r["notes"] for r in conn.execute("SELECT notes FROM splits ORDER BY rowid")]
     assert notes[0] is None and set(notes[1:]) == {"typed"}
     assert len(list(config.DB_PATH.parent.glob("*.bak-notes-*"))) == 1
+
+
+def test_webcam_photo(client):
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (30, 40), "white").save(buf, "JPEG")      # upright, taller than wide
+    jpeg = {"content-type": "image/jpeg"}
+
+    def send(data, headers=jpeg):
+        return client.post("/api/intake/photo", content=data, headers=headers)
+    names = [send(buf.getvalue()).json()["name"] for _ in range(2)]
+    assert len(set(names)) == 2                                # same second, no overwriting
+    assert set(names) <= set(client.get("/api/intake").json()["new_photos"])
+    intake._straighten(names)                                  # the user's rotation stands
+    assert all((config.IMAGES_DIR / n).read_bytes() == buf.getvalue() for n in names)
+
+    before = sorted(config.IMAGES_DIR.rglob("*"))
+    assert send(b"not a photo").status_code == 400
+    assert send(buf.getvalue(), {"content-type": "text/plain"}).status_code == 415
+    assert sorted(config.IMAGES_DIR.rglob("*")) == before
