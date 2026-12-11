@@ -108,3 +108,20 @@ def test_only_typing_changes_a_written_balance(client):
     client.post(url, json={"adjustment": fix["adjustment"]})
     after = entries(client)
     assert {k: x["balance"] for k, x in after.items()} == {k: x["balance"] for k, x in before.items()}
+
+
+def test_confidence_follows_a_correction_above(client, conn):
+    import confidence
+    import suggest
+    e = entries(client)
+    above = f"/api/entries/{e['p8.0']['row_uid']}/edit"
+    client.post(above, json={"balance": "3020.00"})         # misread: p8.1 is now off too
+    suggest.refresh(conn)
+    assert "doesn't match" in entries(client)["p8.1"]["score"]["why"]
+
+    client.post(above, json={"balance": "3050.00"})
+    assert "balance matches" in entries(client)["p8.1"]["score"]["why"]
+    # The track record still judges the numbers as they were first scored.
+    assert confidence.load(conn.execute(
+        "SELECT * FROM transactions WHERE row_uid = ?",
+        (e["p8.1"]["row_uid"],)).fetchone())["balance_read"]

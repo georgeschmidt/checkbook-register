@@ -23,8 +23,9 @@ Set with `REGISTER_HOME`; created by `python register.py init`.
 ## Confidence
 
 Each entry gets high, medium or low before you look at it, with the reason. It
-is the lower of two parts: whether the balance matches as read, and how clear
-the category is. It's for information only; everything still needs review. The
+is the lower of two parts: whether the balance matches, and how clear the
+category is. It follows your corrections, so fixing one entry also updates the
+next. It's for information only; everything still needs review. The
 Intake page shows, per level, how many approved entries you left exactly as
 suggested. The rules are in `confidence.py`.
 

@@ -241,6 +241,10 @@ def create_app() -> FastAPI:
 
 def serve(page: str = "/") -> None:
     import uvicorn
+    import confidence
+    conn = _db()
+    confidence.score_all(conn)                 # an update may score differently
+    conn.close()
     url = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}"
     print(f"Dashboard running at {url}  (Ctrl+C to stop)")
     if config.DASHBOARD_OPEN_BROWSER:

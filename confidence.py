@@ -1,12 +1,14 @@
-"""How sure the app is about an entry before a person has looked at it.
+"""How sure the app is about an entry that is waiting for review.
 
 For display only: nothing is approved because of it. Two parts, and the overall
 level is the lower of them:
 
-  balance   high    the entry and the next one reconcile exactly as read
+  balance   high    the entry and the next one reconcile
             medium  this one does, the next doesn't
             low     it doesn't, or there was nothing to check against
-            Set once, at intake, from the numbers as Claude read them.
+            Follows every correction, here or on the entry above. The first
+            result, from the numbers as Claude read them, is kept as
+            balance_read for the track record.
   category  high    a known payee always given the same category, or a payee
                     name very close to one
             medium  a looser name match, a payee with mixed history, or
@@ -53,18 +55,23 @@ def score_all(conn) -> int:
             continue
         n += 1
         score = load(row)
-        if "balance" not in score:
-            score["balance"] = _balance(links, row["row_uid"])
+        first = score.get("balance")           # scored before balance_read existed
+        score["balance"] = _balance(links, row["row_uid"])
+        score.setdefault("balance_read", first or score["balance"])
         if all(s["category_src"] != "manual" for s in splits):
             score["category"] = _category(row, splits, mixed, rules)
             score["splits"] = [[s["amount_cents"], s["category"]] for s in splits]
-        parts = [score[p]["level"] for p in ("balance", "category") if p in score]
-        score["level"] = min(parts, key=LEVELS.index)
+        score["level"] = _lower(score, "balance")
         text = json.dumps(score)
         if text != row["suggestion"]:
             db.update_transaction(conn, row["row_uid"], suggestion=text)
     conn.commit()
     return n
+
+
+def _lower(score: dict, balance: str) -> str:
+    parts = [score[p]["level"] for p in (balance, "category") if p in score]
+    return min(parts, key=LEVELS.index)
 
 
 def _part(level: str, why: str) -> dict:
@@ -77,7 +84,7 @@ def _balance(links: dict, uid: str) -> dict:
         return _part("low", "no earlier balance to check against" if here["start"]
                      else "amount or balance unreadable")
     if here["diff"]:
-        return _part("low", "balance doesn't match as read")
+        return _part("low", "balance doesn't match")
     following = links.get(here["next_uid"])
     if following and following["diff"]:
         return _part("medium", "balance matches, but the next entry's doesn't")
@@ -128,6 +135,7 @@ def track_record(conn) -> dict[str, dict]:
                 and row["balance_cents"] == row["read_balance_cents"]
                 and not row["adjustment_cents"]
                 and sorted(final, key=str) == sorted(score["splits"], key=str))
-        out[score["level"]]["approved"] += 1
-        out[score["level"]]["unchanged"] += same
+        level = _lower(score, "balance_read" if "balance_read" in score else "balance")
+        out[level]["approved"] += 1
+        out[level]["unchanged"] += same
     return out

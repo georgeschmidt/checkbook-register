@@ -89,7 +89,7 @@ def fixes(links: dict, uid: str, amount_confidence: str | None = None) -> list[d
     need = r["amount_cents"] + diff
     reason = None
     if need and need == -r["amount_cents"]:
-        reason = "Money in and money out look swapped."
+        reason = "Debit and credit look swapped."
     elif need and (need < 0) == (r["amount_cents"] < 0) and \
             _one_digit_apart(need, r["amount_cents"]):
         reason = "One digit different from what was read. Check it on the photo."

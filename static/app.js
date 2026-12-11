@@ -288,6 +288,7 @@ async function refreshAfterSave(saved) {
     renderList();
     if (now.row_uid === saved.row_uid && now.status !== saved.status) select(now.row_uid);
     renderStep(now);
+    renderScore(now);
     renderBalanceFlag(now);
     if (now.row_uid === saved.row_uid) flash("Saved");
     return;

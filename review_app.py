@@ -319,6 +319,7 @@ def edit(row_uid: str, payload: EditPayload):
         # every later entry, so re-check the whole register.
         if money:
             balance_check.reconcile(conn)
+            confidence.score_all(conn)
         if "payee_norm" in changed and row["status"] in ("approved", "pushed"):
             _relearn(conn)
         return {"ok": True, "changed": list(changed.keys())}
