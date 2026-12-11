@@ -47,11 +47,7 @@ async function loadAll() {
   state.groups = groups || {};
   state.entries = entries;
   state.categories = categories;
-  for (const b of document.querySelectorAll("#tabs button")) {
-    b.classList.toggle("active", b.dataset.view === state.status);
-    const n = b.querySelector(".n");
-    if (n) n.textContent = summary[b.dataset.view] || 0;
-  }
+  renderTabs(summary);
   $("#list-label").textContent = LABELS[state.status];
   renderList();
 
@@ -61,6 +57,14 @@ async function loadAll() {
     select(entries[0].row_uid);
   } else {
     clearSelection(summary);
+  }
+}
+
+function renderTabs(summary) {
+  for (const b of document.querySelectorAll("#tabs button")) {
+    b.classList.toggle("active", b.dataset.view === state.status);
+    const n = b.querySelector(".n");
+    if (n) n.textContent = summary[b.dataset.view] || 0;
   }
 }
 
@@ -230,8 +234,7 @@ function renderFixes(fixes) {
   }
 }
 
-// Fills the fields; nothing is stored until the amounts are locked or saved.
-// Only the fix that changes several entries is stored at once.
+// Every fix is stored at once, so the entries after this one are re-checked.
 async function applyFix(f) {
   if (f.goto) { show("amounts", f.goto); return; }
   if (f.kind === "balances") {
@@ -247,6 +250,70 @@ async function applyFix(f) {
     if (k in f) setVal(k, f[k]);
   }
   updateCheck();
+  saveAmounts();
+}
+
+// --- saving amounts as they change ------------------------------------------
+
+// Each entry is checked against the balance before it, so a changed number is
+// stored when you leave the field and the whole list is re-checked.
+let saving = Promise.resolve();      // saves run one at a time, in order
+let pointerUp = Promise.resolve();   // don't redraw a list halfway through a click
+
+document.addEventListener("pointerdown", () => {
+  pointerUp = new Promise((resolve) => {
+    for (const type of ["pointerup", "pointercancel"]) {
+      document.addEventListener(type, () => setTimeout(resolve), { once: true, capture: true });
+    }
+  });
+}, true);
+
+function saveAmounts() {
+  const e = current();
+  if (!e || e.status !== "amounts") return saving;
+  const body = {};
+  for (const k of ["amount", "balance", "amount_kind", "adjustment"]) body[k] = getVal(k);
+  if (Number.isNaN(money(body.amount)) || Number.isNaN(money(body.balance))
+      || (body.adjustment && Number.isNaN(money(body.adjustment)))) return saving;
+  saving = saving.then(async () => {
+    const res = await api(`/api/entries/${e.row_uid}/edit`, jsonBody(body));
+    if (res.changed.length) await refreshAfterSave(e);
+  }).catch((err) => flash("Error: " + err.message, true));
+  return saving;
+}
+
+// Like loadAll, but leaves whatever is being typed alone.
+async function refreshAfterSave(saved) {
+  const view = state.status;
+  const [summary, entries] = await Promise.all([
+    api("/api/summary"), api(`/api/entries?status=${view}`)]);
+  await pointerUp;
+  if (state.status !== view) return;           // another list was opened meanwhile
+  const idx = state.entries.findIndex((x) => x.row_uid === saved.row_uid);
+  state.entries = entries;
+  renderTabs(summary);
+  const now = current();
+  if (now) {
+    renderList();
+    if (now.row_uid === saved.row_uid && now.status !== saved.status) select(now.row_uid);
+    renderStep(now);
+    renderBalanceFlag(now);
+    if (now.row_uid === saved.row_uid) flash("Saved");
+    return;
+  }
+  // It was locked before and matches again, so it isn't in this list any more.
+  const next = entries[idx] || entries[entries.length - 1];
+  state.current = next ? next.row_uid : null;
+  if (next) select(next.row_uid); else await loadAll();
+  flash(`p${saved.page_sequence}.${saved.entry_index} saved. It matches now, so it has left Amounts.`);
+}
+
+// Wait for a save in progress. False if that moved on to another entry, so a
+// button never acts on an entry other than the one it was pressed for.
+async function settled() {
+  const uid = state.current;
+  await saving;
+  return state.current === uid;
 }
 
 function current() { return state.entries.find((x) => x.row_uid === state.current); }
@@ -436,7 +503,7 @@ async function storeEdits() {
 }
 
 async function saveEdits() {
-  if (!requireCurrent()) return;
+  if (!requireCurrent() || !(await settled())) return;
   try {
     await storeEdits();
     await loadAll();
@@ -447,10 +514,13 @@ async function saveEdits() {
 let busy = false;                    // a double click or held Enter must not skip an entry
 async function next() {
   if (busy || !requireCurrent()) return;
-  const e = current();
-  if (!["amounts", "categories"].includes(e.status)) return;
+  const step = current().status;
+  if (!["amounts", "categories"].includes(step)) return;
   busy = true;
   try {
+    if (!(await settled())) return;
+    const e = current();
+    if (e.status !== step) return;
     await storeEdits();
     if (e.status === "amounts") {
       await api(`/api/entries/${e.row_uid}/lock`, jsonBody({ start_ok: $("#start-ok-box").checked }));
@@ -473,7 +543,7 @@ async function unlock() {
 }
 
 async function reject() {
-  if (!requireCurrent()) return;
+  if (!requireCurrent() || !(await settled())) return;
   try {
     await api(`/api/entries/${state.current}/reject`, jsonBody({}));
     advanceAfterAction("Rejected");
@@ -489,7 +559,7 @@ async function reopen() {
 }
 
 async function removeEntry() {
-  if (!requireCurrent()) return;
+  if (!requireCurrent() || !(await settled())) return;
   const e = state.entries.find((x) => x.row_uid === state.current);
   const label = e ? (e.payee || `p${e.page_sequence}.${e.entry_index}`) : "this entry";
   if (!confirm(`Delete ${label}? This permanently removes the row.`)) return;
@@ -539,6 +609,7 @@ for (const b of document.querySelectorAll("#tabs button")) {
   b.addEventListener("click", () => show(b.dataset.view));
 }
 $("#amount-fields").addEventListener("input", updateCheck);
+$("#amount-fields").addEventListener("change", saveAmounts);
 $("#start-ok-box").addEventListener("change", updateCheck);
 $("#fields").addEventListener("submit", (ev) => {     // Enter does the main action
   ev.preventDefault();

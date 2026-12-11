@@ -40,7 +40,12 @@ offers likely fixes, best guess first:
 - an **adjustment**: the amounts are right and the register's own arithmetic
   isn't
 
-Check the photo before accepting one. Adjustments are their own line in the
+Check the photo before accepting one. A fix is saved as soon as you press it, and
+a number you type is saved when you leave the field; every entry is then checked
+again. Each entry is compared with the balance *written* before it, so an
+adjustment explains the difference on its own entry and changes no other balance.
+
+Adjustments are their own line in the
 ledger and CSV, under the category in `REGISTER_ADJUSTMENT_CATEGORY` (`Misc`
 unless you change it).
 
