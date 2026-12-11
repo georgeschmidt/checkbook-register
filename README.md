@@ -73,7 +73,7 @@ python register.py dashboard      # opens http://127.0.0.1:8770
 2. **Intake.** Put photos of register pages in the data folder's `images/` and
    press **Run intake**. Reading takes several minutes a page.
 3. **Review, step 1: Totals.** Only entries whose balance doesn't match, or can't
-   be checked, wait here. Check the total and balance against the photo.
+   be checked, or that have no full date, wait here. Check them against the photo.
    Lock each entry once its balance matches.
 4. **Review, step 2: Categories.** Totals are locked. Confirm the category or
    splits and approve. Enter does the main action.

@@ -113,8 +113,8 @@ function leftOut(r) {
     const list = el("ul", "", ...r.undated.map((x) =>
       el("li", "", `${x.where} ${x.payee}, ${money(x.amount)}` + (x.raw_date ? ` (written as ${x.raw_date})` : ""))));
     box.append(el("div", "problem",
-      `Not included: ${plural(r.undated.length, "approved entry has", "approved entries have")} no full date. `
-      + "Add the date in Review, under Approved.", list));
+      `Not included: ${plural(r.undated.length, "entry has", "entries have")} no full date. `
+      + "Add the date in Review, under Totals.", list));
   }
   if (r.waiting) {
     box.append(el("p", "problem",

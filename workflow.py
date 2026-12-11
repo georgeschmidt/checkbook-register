@@ -1,7 +1,7 @@
 """Where each entry is in review.
 
     amounts     shown as "Totals": check the entry's total and balance until the
-                running balance matches
+                running balance matches and the date is complete
     categories  the total is settled; confirm the category or splits
     approved / pushed / rejected
 
@@ -9,11 +9,13 @@ The stage is worked out, not stored. An approved entry whose balance stops
 reconciling (because an earlier number was corrected) goes back to `amounts`,
 and returns to `approved` by itself once the balance matches again.
 
-An entry whose balance already matches skips Totals: there is nothing to fix.
+An entry with a full date whose balance already matches skips Totals: there is
+nothing to fix.
 One that can't be checked (no earlier balance, or an unreadable number) waits
 there until the reviewer locks it, and so does one the reviewer unlocked.
 """
 
+import dates
 import db
 
 STAGES = ("amounts", "categories", "approved", "pushed", "rejected")
@@ -29,10 +31,15 @@ def is_blank_void(row) -> bool:
     return row["amount_cents"] == 0 and row["balance_cents"] is None
 
 
+def needs_date(row) -> bool:
+    """No full date. A void (zero amount) doesn't need one."""
+    return row["amount_cents"] != 0 and not dates.is_full(row["date"])
+
+
 def stage(row, splits) -> str:
     if row["status"] in ("rejected", "pushed"):
         return row["status"]
-    if row["balance_ok"] == 0:
+    if row["balance_ok"] == 0 or needs_date(row):
         return "amounts"
     # 1: locked by the reviewer. 0: unlocked by the reviewer. None: neither.
     locked = row["amounts_locked"]

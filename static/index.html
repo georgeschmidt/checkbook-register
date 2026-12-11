@@ -64,8 +64,9 @@
         <form id="fields" class="fields">
           <div id="score" class="score hidden"></div>
           <label>Date <small id="raw-date"></small>
-            <input name="date" autocomplete="off" />
+            <input name="date" autocomplete="off" placeholder="month/day/year" />
           </label>
+          <p id="date-check" class="warn hidden">Fill in the full date. Reports need it.</p>
           <label>Check # <input name="check_number" autocomplete="off" /></label>
           <label>Payee <input name="payee" autocomplete="off" /></label>
           <div id="amount-fields" class="amount-fields">

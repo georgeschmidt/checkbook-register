@@ -13,6 +13,7 @@ Rejected entries are not part of the chain. When there's no earlier balance
 unreadable, balance_ok stays NULL.
 """
 
+import dates
 import db
 
 
@@ -150,7 +151,7 @@ def _pages(conn) -> list[tuple[str, int, list]]:
 
 
 def _dates(rows) -> list[str]:
-    return sorted(r["date"] for r in rows if r["date"])
+    return sorted(r["date"] for r in rows if dates.is_full(r["date"]))
 
 
 def _days(a: str, b: str) -> int:

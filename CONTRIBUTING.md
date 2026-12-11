@@ -42,7 +42,7 @@ data folder before pulling a change that touches `_migrate` in `db.py`.
 | `learn.py` | approved entries to rules |
 | `cropper.py`, `rulelines.py`, `layout.py` | finding entries on the photo |
 | `dashboard.py`, `review_app.py`, `ledger.py`, `report.py` | the web server and its API |
-| `db.py`, `money.py`, `textnorm.py` | database, cents, text helpers |
+| `db.py`, `money.py`, `dates.py`, `textnorm.py` | database, cents, dates, text helpers |
 | `sheets.py` | Google Sheets (see `docs/google-sheets.md`) |
 | `static/` | the pages: plain HTML, CSS and JavaScript, no build step |
 | `prompts/` | what Claude is asked; the format it must answer in |

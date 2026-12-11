@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 import config
+import dates
 import intake
 import review_app
 
@@ -115,7 +116,7 @@ def create_app() -> FastAPI:
                     continue
                 p["entries"] += 1
                 p["approved"] += stage in ("approved", "pushed")
-                if row["date"]:
+                if dates.is_full(row["date"]):
                     p["first"] = p["first"] or row["date"]
                     p["last"] = row["date"]
             return {"new_photos": intake.new_photos(), "images_dir": str(config.IMAGES_DIR),
@@ -274,6 +275,7 @@ def serve(page: str = "/") -> None:
     import uvicorn
     import confidence
     conn = _db()
+    dates.fill(conn)
     confidence.score_all(conn)                 # an update may score differently
     conn.close()
     url = f"http://{config.DASHBOARD_HOST}:{config.DASHBOARD_PORT}"

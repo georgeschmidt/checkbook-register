@@ -20,6 +20,7 @@ import balance_fix
 import confidence
 import config
 import cropper
+import dates
 import db
 import layout
 import learn
@@ -97,6 +98,7 @@ def _row_to_dict(r, splits, stage, group_map, links) -> dict:
         "notes": s["notes"],
     } for s in splits]
 
+    d["needs_date"] = workflow.needs_date(r)
     d["split_ok"] = workflow.splits_add_up(r, splits)
     return d
 
@@ -294,6 +296,13 @@ def edit(row_uid: str, payload: EditPayload):
         row = _need(conn, row_uid)
         data = payload.model_dump(exclude_unset=True)
         edits = {f: data[f] for f in ("date", "check_number", "payee", "notes") if f in data}
+        if "date" in edits:
+            text = (edits["date"] or "").strip()
+            if text and text != row["date"]:
+                edits["date"] = dates.parse(text, dates.near(conn, row_uid))
+                if not edits["date"]:
+                    raise HTTPException(400, f"'{text}' isn't a full date. Type month/day/year, "
+                                             "such as 5/11/2026")
         money = {}
         kind = data.get("amount_kind", row["amount_kind"])
         if "amount_kind" in data:
@@ -315,6 +324,8 @@ def edit(row_uid: str, payload: EditPayload):
         if money and workflow.stage_of(conn, row_uid) != "amounts":
             raise HTTPException(409, "the total is locked; use Unlock total first")
         changed = learn.apply_field_edits(conn, row_uid, {**edits, **money})
+        if changed.get("date"):
+            dates.fill(conn)                   # it may give its neighbours their year
         # A changed number can fix or break the running balance here and on
         # every later entry, so re-check the whole register.
         if money:
@@ -338,6 +349,8 @@ def lock(row_uid: str, payload: LockPayload):
         if not workflow.is_blank_void(row) and \
                 (row["amount_cents"] is None or row["balance_cents"] is None):
             raise HTTPException(400, "fill in the amount and the balance first")
+        if workflow.needs_date(row):
+            raise HTTPException(400, "fill in the full date first")
         here = balance_check.chain(conn)[row_uid]
         if here["start"]:
             if not payload.start_ok:

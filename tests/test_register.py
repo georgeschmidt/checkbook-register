@@ -190,6 +190,7 @@ def test_report(client):
 
     # Without a date it can't be in any range, so it's listed, not dropped.
     client.post(f"/api/entries/{e['p8.1']['row_uid']}/edit", json={"date": ""})
+    assert entries(client)["p8.1"]["status"] == "amounts"
     r = client.get("/api/report?start=2024-01-01").json()
     assert r["total"]["count"] == 3
     assert [(x["where"], x["amount"]) for x in r["undated"]] == [("p8.1", -6310)]
@@ -203,3 +204,52 @@ def test_report_counts_adjustments(client):
     r = client.get("/api/report").json()
     assert {c["category"]: c["net"] for g in r["groups"] for c in g["categories"]} == {
         "Dining": -4000, "Misc": 645}
+
+
+def test_date_forms():
+    import dates
+    assert dates.parse("2026-05-11") == "2026-05-11"
+    assert dates.parse("5/11/2026") == dates.parse("5-11-26") == "2026-05-11"
+    assert dates.parse("5/11") is None                  # no year to go by
+    assert dates.parse("5/11", "2026-05-15") == "2026-05-11"
+    assert dates.parse("12/30", "2026-01-02") == "2025-12-30"
+    assert dates.parse("1/2", "2025-12-30") == "2026-01-02"
+    assert dates.parse("9/1", "2026-03-01") is None     # too far away to be sure
+    for bad in ("5/?", "2/30/2026", "", None, "May", "20260511"):
+        assert dates.parse(bad, "2026-05-15") is None
+
+
+def test_incomplete_date_waits_in_totals(client, conn):
+    e = entries(client)
+    approve(client, e["p7.1"], "Utilities")
+    url = f"/api/entries/{e['p7.1']['row_uid']}"
+    client.post(url + "/edit", json={"date": ""})
+    assert entries(client)["p7.1"]["status"] == "amounts"
+    assert client.post(url + "/lock", json={}).status_code == 400
+    assert client.post(url + "/edit", json={"date": "3/?"}).status_code == 400
+
+    client.post(url + "/edit", json={"date": "3/4"})    # the year comes from its neighbours
+    x = entries(client)["p7.1"]
+    assert (x["date"], x["status"]) == ("2024-03-04", "approved")
+    assert client.get("/api/intake").status_code == 200
+
+
+def test_fill_completes_old_and_new_dates(client, conn):
+    import dates
+    uid = {k: x["row_uid"] for k, x in entries(client).items()}
+    for k, text in (("p7.0", None), ("p7.1", "3/3"), ("p7.2", "3/5/2024"), ("p8.0", "3/?")):
+        conn.execute("UPDATE transactions SET date = ? WHERE row_uid = ?", (text, uid[k]))
+    conn.commit()
+    assert client.get("/api/intake").status_code == 200   # odd text must not break a page
+    assert dates.fill(conn) == 3
+    e = entries(client)
+    assert [e[k]["date"] for k in ("p7.0", "p7.1", "p7.2", "p8.0")] == [
+        "2024-03-01", "2024-03-03", "2024-03-05", "3/?"]
+    assert e["p8.0"]["needs_date"] and e["p8.0"]["status"] == "amounts"
+
+    # A new register has no year anywhere: dating one entry dates the rest.
+    conn.execute("UPDATE transactions SET date = NULL")
+    conn.commit()
+    assert dates.fill(conn) == 0
+    client.post(f"/api/entries/{uid['p7.0']}/edit", json={"date": "3/1/2024"})
+    assert not any(x["needs_date"] for x in entries(client).values())

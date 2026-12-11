@@ -11,6 +11,7 @@ import csv
 import io
 from datetime import date
 
+import dates
 import db
 import ledger
 import workflow
@@ -50,21 +51,19 @@ def build(conn, start: str | None = None, end: str | None = None) -> dict:
     for e, splits, stage in workflow.staged(conn):
         if stage == "rejected":
             continue
-        try:
-            day = _day(e["date"])
-        except ValueError:
-            day = None
+        day = e["date"] if dates.is_full(e["date"]) else None
+        if workflow.needs_date(e):
+            undated.append({"where": f"p{e['page_sequence']}.{e['entry_index']}",
+                            "raw_date": e["raw_date"] or "", "payee": e["payee"] or "",
+                            "amount": (e["amount_cents"] or 0) + (e["adjustment_cents"] or 0)})
+            continue
         if day and ((start and day < start) or (end and day > end)):
             continue
         if stage not in ("approved", "pushed"):
             waiting += 1
             continue
         where = f"p{e['page_sequence']}.{e['entry_index']}"
-        if not day:
-            if e["amount_cents"] or e["adjustment_cents"]:       # not a void
-                undated.append({"where": where, "raw_date": e["raw_date"] or "",
-                                "payee": e["payee"] or "",
-                                "amount": (e["amount_cents"] or 0) + (e["adjustment_cents"] or 0)})
+        if not day:                            # an undated void
             continue
         for s in [*splits, *ledger.adjustment_split(conn, e, splits)]:
             if not s["amount_cents"]:

@@ -56,6 +56,13 @@ unless you change it).
 `page_sequence` has to be right, because balances carry from page to page. The
 Intake page and `python register.py status` warn about gaps.
 
+## Dates
+
+Registers are usually written without the year, so the app takes it from the
+nearest dated entry. You can type `5/11` or `5/11/2026`. An entry whose date can't
+be completed, such as "5/?", or any entry when none nearby is dated, waits in
+Totals until you fill it in. On a new register, dating one entry dates the rest.
+
 ## Splits
 
 One entry can be several things: a $200 store check that is $150 groceries and

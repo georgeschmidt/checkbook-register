@@ -15,6 +15,7 @@ import shutil
 from pathlib import Path
 
 import config
+import dates
 import db
 import schema
 from balance_check import page_problems, reconcile, sequence_gaps
@@ -63,6 +64,7 @@ def ingest_all(conn, reingest: bool = False) -> dict:
 
     conn.commit()
 
+    dates.fill(conn)
     # One reconciliation pass over everything now that new rows are present.
     summary["balance"] = reconcile(conn)
     summary["sequence_gaps"] = sequence_gaps(conn)

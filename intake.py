@@ -19,6 +19,7 @@ import time
 from pathlib import Path
 
 import config
+import dates
 import db
 import learn
 import suggest
@@ -223,6 +224,7 @@ def rerun(conn, pages: list[str]) -> None:
     except Exception:
         conn.rollback()                        # all pages or none
         raise
+    dates.fill(conn)
     balance_check.reconcile(conn)
     learn.rebuild_rules(conn)                  # forget what the deleted entries taught
     _suggest(conn)

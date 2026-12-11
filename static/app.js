@@ -90,7 +90,8 @@ function renderList() {
     const li = document.createElement("li");
     li.dataset.uid = e.row_uid;
     if (e.row_uid === state.current) li.classList.add("active");
-    const flag = e.balance_ok === 0 ? ' <span class="warn">⚠ balance</span>' : "";
+    const flag = (e.balance_ok === 0 ? ' <span class="warn">⚠ balance</span>' : "")
+      + (e.needs_date ? ' <span class="warn">⚠ date</span>' : "");
     li.innerHTML =
       `<span class="li-payee">${escapeHtml(e.payee || "(no payee)")}</span>` +
       `<span class="li-meta">p${e.page_sequence}.${e.entry_index} · ` +
@@ -188,10 +189,16 @@ function updateCheck() {
   const el = $("#check");
   if (!e) return;
   el.classList.toggle("hidden", e.status !== "amounts");
-  if (e.status !== "amounts") { $("#next").disabled = false; return; }
+  if (e.status !== "amounts") {
+    $("#date-check").classList.add("hidden");
+    $("#next").disabled = false;
+    return;
+  }
   let amount = money(getVal("amount"));
   const kind = getVal("amount_kind");
   if (kind) amount = kind === "debit" ? -Math.abs(amount) : Math.abs(amount);
+  const dated = amount === 0 || getVal("date") !== "";
+  $("#date-check").classList.toggle("hidden", dated);
   if (amount === 0 && !getVal("balance")) {       // a void with no balance written
     el.textContent = "Voided, with no balance written: nothing to check.";
     $("#next").disabled = false;
@@ -203,7 +210,7 @@ function updateCheck() {
   const readable = ![amount, balance, adj].some(Number.isNaN);
   if (e.start) {
     el.innerHTML = "";
-    $("#next").disabled = !(readable && $("#start-ok-box").checked);
+    $("#next").disabled = !(readable && dated && $("#start-ok-box").checked);
     return;
   }
   const before = money(e.prev_balance);
@@ -216,7 +223,7 @@ function updateCheck() {
     + (adj ? row("Adjustment", adj) : "") + row("Should be", expected, "sum")
     + row("Written", balance)
     + (ok ? '<b class="good">✓ Matches</b><span></span>' : row("Off by", diff, "bad"));
-  $("#next").disabled = !ok;
+  $("#next").disabled = !(ok && dated);
 }
 
 function renderFixes(fixes) {
@@ -271,6 +278,16 @@ function saveAmounts() {
   for (const k of ["amount", "balance", "amount_kind", "adjustment"]) body[k] = getVal(k);
   if (Number.isNaN(money(body.amount)) || Number.isNaN(money(body.balance))
       || (body.adjustment && Number.isNaN(money(body.adjustment)))) return saving;
+  return store(e, body);
+}
+
+function saveDate() {
+  const e = current();
+  if (!e || e.status !== "amounts" || !getVal("date")) return saving;
+  return store(e, { date: getVal("date") });
+}
+
+function store(e, body) {
   saving = saving.then(async () => {
     const res = await api(`/api/entries/${e.row_uid}/edit`, jsonBody(body));
     if (res.changed.length) await refreshAfterSave(e);
@@ -295,14 +312,16 @@ async function refreshAfterSave(saved) {
     renderStep(now);
     renderScore(now);
     renderBalanceFlag(now);
+    const date = $("[name=date]");               // "5/11" was completed to a full date
+    if (now.row_uid === saved.row_uid && document.activeElement !== date) setVal("date", now.date);
     if (now.row_uid === saved.row_uid) flash("Saved");
     return;
   }
-  // It matches now, so it isn't in this list any more.
+  // Nothing is wrong with it now, so it isn't in this list any more.
   const next = entries[idx] || entries[entries.length - 1];
   state.current = next ? next.row_uid : null;
   if (next) select(next.row_uid); else await loadAll();
-  flash(`p${saved.page_sequence}.${saved.entry_index} saved. It matches now, so it has left Totals.`);
+  flash(`p${saved.page_sequence}.${saved.entry_index} saved. Nothing left to fix, so it has left Totals.`);
 }
 
 // Wait for a save in progress. False if that moved on to another entry, so a
@@ -607,6 +626,8 @@ for (const b of document.querySelectorAll("#tabs button")) {
 }
 $("#amount-fields").addEventListener("input", updateCheck);
 $("#amount-fields").addEventListener("change", saveAmounts);
+$("[name=date]").addEventListener("input", updateCheck);
+$("[name=date]").addEventListener("change", saveDate);
 $("#start-ok-box").addEventListener("change", updateCheck);
 $("#fields").addEventListener("submit", (ev) => {     // Enter does the main action
   ev.preventDefault();
