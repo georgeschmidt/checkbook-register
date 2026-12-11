@@ -1,0 +1,2 @@
+* text=auto eol=lf
+static/vendor/** linguist-vendored -text

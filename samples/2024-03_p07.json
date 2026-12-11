@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "source_image": "images/2024-03_p07.jpg",
+  "page_sequence": 7,
+  "image_width": 1200,
+  "image_height": 1600,
+  "page_confidence": "high",
+  "entries": [
+    {
+      "entry_index": 0,
+      "date": "2024-03-01",
+      "raw_date": "3/1",
+      "check_number": "2041",
+      "payee": "Safeway",
+      "amount": "-54.20",
+      "raw_amount": "54 20",
+      "balance": "1203.55",
+      "raw_balance": "1,203 55",
+      "amount_kind": "debit",
+      "field_confidence": {"date": "high", "check_number": "high", "payee": "high", "amount": "medium", "balance": "medium"},
+      "crop_box": {"x0": 0.04, "y0": 0.05, "x1": 0.98, "y1": 0.18},
+      "notes": ""
+    },
+    {
+      "entry_index": 1,
+      "date": "2024-03-03",
+      "raw_date": "3/3",
+      "check_number": "DC",
+      "payee": "PG&E",
+      "amount": "-120.00",
+      "raw_amount": "120 00",
+      "balance": "1083.55",
+      "raw_balance": "1,083 55",
+      "amount_kind": "debit",
+      "field_confidence": {"date": "high", "check_number": "low", "payee": "high", "amount": "high", "balance": "high"},
+      "crop_box": {"x0": 0.04, "y0": 0.20, "x1": 0.98, "y1": 0.33}
+    },
+    {
+      "entry_index": 2,
+      "date": "2024-03-05",
+      "raw_date": "3/5",
+      "check_number": "",
+      "payee": "Joe's Diner",
+      "amount": "-40.00",
+      "raw_amount": "40 00",
+      "balance": "1050.00",
+      "raw_balance": "1,050 00",
+      "amount_kind": "debit",
+      "field_confidence": {"date": "medium", "check_number": "low", "payee": "medium", "amount": "medium", "balance": "low"},
+      "crop_box": {"x0": 0.04, "y0": 0.35, "x1": 0.98, "y1": 0.48},
+      "notes": "balance digit unclear (intentional mismatch for the demo)"
+    }
+  ]
+}

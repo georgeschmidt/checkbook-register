@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Intake</title>
+  <link rel="stylesheet" href="/static/dashboard.css?v=4" />
+</head>
+<body>
+  <header>
+    <h1>Checkbook Register</h1>
+    <nav>
+      <a href="/" class="active">Intake</a>
+      <a href="/review">Review</a>
+      <a href="/ledger">Ledger</a>
+      <a href="/categories">Categories</a>
+    </nav>
+  </header>
+
+  <main>
+    <section>
+      <h2>New photos</h2>
+      <p id="new-photos" class="desc"></p>
+      <div class="buttons">
+        <button id="run" class="primary">Run intake</button>
+        <a id="to-review" class="button" href="/review"></a>
+      </div>
+    </section>
+
+    <section id="job" class="hidden">
+      <h2 id="job-title"></h2>
+      <ol id="job-steps"></ol>
+    </section>
+
+    <section id="problems-box" class="hidden">
+      <h2>Page warnings</h2>
+      <ul id="problems"></ul>
+    </section>
+
+    <section id="record-box" class="hidden">
+      <h2>How good is the confidence measure?</h2>
+      <p class="desc">Of the entries you approved, how many you left exactly as read and suggested.</p>
+      <table id="record"></table>
+    </section>
+
+    <section>
+      <h2>Re-run intake</h2>
+      <p class="desc">Deletes the chosen pages' entries, including approved ones, and loads them again from
+        the saved readings. The handwriting isn't read again. The register is backed up first.</p>
+      <table id="pages"></table>
+      <div class="buttons"><button id="rerun" class="danger" disabled>Re-run chosen pages</button></div>
+    </section>
+  </main>
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/dashboard.js?v=3"></script>
+</body>
+</html>

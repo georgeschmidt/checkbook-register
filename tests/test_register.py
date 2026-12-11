@@ -1,0 +1,94 @@
+import config
+import intake
+import money
+import splitprop
+
+
+def entries(client):
+    rows = client.get("/api/entries?status=all").json()
+    return {f"p{e['page_sequence']}.{e['entry_index']}": e for e in rows}
+
+
+def test_data_lives_outside_the_code(home):
+    for d in config.ALL_DIRS:
+        assert d.is_relative_to(home)
+        assert not d.is_relative_to(config.ROOT)
+
+
+def test_money():
+    assert money.parse_cents("1,203 55") == 120355
+    assert money.parse_cents("(54.20)") == -5420
+    assert money.format_cents(-5420) == "-54.20"
+
+
+def test_split_breakdown_from_notes(conn):
+    got = splitprop.propose(conn, "Card", "Food 412.35 Misc 86.20 Books 47.50 Medical 310.95", -85700)
+    assert [s["amount_cents"] for s in got] == [-41235, -8620, -4750, -31095]
+    assert got[1]["category"] == "Misc"
+
+
+def test_split_uses_the_alternative_reading(conn):
+    got = splitprop.propose(conn, "Card", "Food 50.00 Misc 41.00 (possibly 47.00)", -9700)
+    assert [s["amount_cents"] for s in got] == [-5000, -4700]
+
+
+def test_unbalanced_entry_needs_an_adjustment(client):
+    e = entries(client)
+    assert len(e) == 5
+    bad = e["p7.2"]
+    url = f"/api/entries/{bad['row_uid']}"
+    assert bad["status"] == "amounts" and bad["balance_ok"] == 0
+    assert client.post(url + "/lock", json={}).status_code == 400
+    assert client.post(url + "/approve", json={}).status_code == 409
+
+    fix = next(f for f in bad["fixes"] if f["kind"] == "adjustment")
+    client.post(url + "/edit", json={"adjustment": fix["adjustment"]})
+    assert client.post(url + "/lock", json={}).json()["stage"] == "categories"
+    # The amount can't change once locked.
+    assert client.post(url + "/edit", json={"amount": "-1.00"}).status_code == 409
+
+    rows = client.get("/api/ledger?status=all").json()["rows"]
+    adj = [r for r in rows if r["split"] == "adj"]
+    assert [(r["amount"], r["category"]) for r in adj] == [("6.45", "Misc")]
+
+
+def approve(client, e, category):
+    url = f"/api/entries/{e['row_uid']}"
+    assert client.post(url + "/lock", json={"start_ok": True}).status_code == 200
+    r = client.post(url + "/splits", json={"splits": [{"amount": e["amount"], "category": category}]})
+    assert r.status_code == 200
+    assert client.post(url + "/approve", json={}).status_code == 200
+
+
+def test_approving_teaches_the_next_entry(client):
+    e = entries(client)
+    approve(client, e["p7.0"], "Groceries")           # Safeway
+    later = entries(client)["p8.1"]                   # Safeway again
+    assert later["splits"][0]["category"] == "Groceries"
+    assert later["status"] == "amounts"               # suggested, not approved
+
+
+def test_approved_entry_returns_when_its_balance_breaks(client):
+    e = entries(client)
+    approve(client, e["p7.1"], "Utilities")
+    first = f"/api/entries/{e['p7.0']['row_uid']}/edit"
+    client.post(first, json={"balance": "1200.00"})
+    assert entries(client)["p7.1"]["status"] == "amounts"
+    client.post(first, json={"balance": e["p7.0"]["balance"]})
+    assert entries(client)["p7.1"]["status"] == "approved"
+
+
+def test_rerun_deletes_and_reloads_from_the_saved_reading(client, conn):
+    approve(client, entries(client)["p7.0"], "Groceries")
+    intake.rerun(conn, ["2024-03_p07.jpg"])
+    e = entries(client)
+    assert len(e) == 5
+    assert e["p7.0"]["status"] == "amounts"
+    assert e["p8.1"]["splits"][0]["category"] != "Groceries"    # forgotten again
+    assert list(config.DATA_DIR.glob("register.db.bak-rerun-*"))
+
+
+def test_pages_and_export(client):
+    for path in ("/", "/review", "/ledger", "/categories"):
+        assert client.get(path).status_code == 200
+    assert "Safeway" in client.get("/api/export.csv?status=all").text

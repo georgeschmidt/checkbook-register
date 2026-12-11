@@ -1,0 +1,11 @@
+# Python 3.12+
+fastapi
+uvicorn[standard]
+pillow
+numpy            # finds the ruled lines on a photo (rulelines.py)
+rapidfuzz
+truststore       # use the operating system's certificates for HTTPS
+
+# Optional extras:
+#   pip install -r requirements-google.txt   Google Sheets export (not in the menu)
+#   pip install fastembed                    semantic categorization

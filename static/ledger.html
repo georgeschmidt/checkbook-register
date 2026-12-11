@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Ledger</title>
+  <link rel="stylesheet" href="/static/vendor/jspreadsheet/jsuites.css" />
+  <link rel="stylesheet" href="/static/vendor/jspreadsheet/jspreadsheet.css" />
+  <link rel="stylesheet" href="/static/sheet.css?v=3" />
+</head>
+<body>
+  <header>
+    <h1>Checkbook Register</h1>
+    <nav>
+      <a href="/">Intake</a>
+      <a href="/review">Review</a>
+      <a href="/ledger" class="active">Ledger</a>
+      <a href="/categories">Categories</a>
+    </nav>
+    <span class="spacer"></span>
+    <span id="count"></span>
+  </header>
+
+  <div class="toolbar">
+    <label>Show
+      <select id="status">
+        <option value="active">All except rejected</option>
+        <option value="approved">Approved</option>
+        <option value="needs_review">Needs review</option>
+        <option value="rejected">Rejected</option>
+        <option value="all">All</option>
+      </select>
+    </label>
+    <span class="legend" title="Tick to show only these rows">
+      <label><input type="checkbox" id="only-nocat" /><span class="swatch nocat"></span>no category</label>
+      <label><input type="checkbox" id="only-badsum" /><span class="swatch badsum"></span>splits don't add up</label>
+    </span>
+    <span class="spacer"></span>
+    <label>Export
+      <select id="export-status">
+        <option value="approved">Approved</option>
+        <option value="active">All except rejected</option>
+        <option value="all">All</option>
+      </select>
+    </label>
+    <a class="button" id="export" href="#">Download CSV</a>
+  </div>
+  <p class="note">One row per split. Edit <b>Category</b> and <b>Notes</b> here (changes save as you go);
+    change amounts, payees and splits in Review.
+    <b>Confidence</b> is how sure the app was before you looked; hover over it for the reason.</p>
+
+  <div class="grid-wrap"><div id="grid"></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/vendor/jspreadsheet/jsuites.js"></script>
+  <script src="/static/vendor/jspreadsheet/formula.js"></script>
+  <script src="/static/vendor/jspreadsheet/jspreadsheet.js"></script>
+  <script src="/static/ledger.js?v=3"></script>
+</body>
+</html>

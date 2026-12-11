@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "source_image": "images/2024-03_p08.jpg",
+  "page_sequence": 8,
+  "image_width": 1200,
+  "image_height": 1600,
+  "page_confidence": "medium",
+  "entries": [
+    {
+      "entry_index": 0,
+      "date": "2024-03-08",
+      "raw_date": "3/8",
+      "check_number": "",
+      "payee": "Paycheck",
+      "amount": "2000.00",
+      "raw_amount": "2,000 00",
+      "balance": "3050.00",
+      "raw_balance": "3,050 00",
+      "amount_kind": "credit",
+      "field_confidence": {"date": "high", "check_number": "high", "payee": "high", "amount": "high", "balance": "high"},
+      "crop_box": {"x0": 0.04, "y0": 0.05, "x1": 0.98, "y1": 0.18}
+    },
+    {
+      "entry_index": 1,
+      "date": "2024-03-10",
+      "raw_date": "3/10",
+      "check_number": "2042",
+      "payee": "Safeway",
+      "amount": "-63.10",
+      "raw_amount": "63 10",
+      "balance": "2986.90",
+      "raw_balance": "2,986 90",
+      "amount_kind": "debit",
+      "field_confidence": {"date": "high", "check_number": "high", "payee": "high", "amount": "high", "balance": "high"},
+      "crop_box": {"x0": 0.04, "y0": 0.20, "x1": 0.98, "y1": 0.33}
+    }
+  ]
+}

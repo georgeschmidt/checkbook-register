@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Review</title>
+  <link rel="stylesheet" href="/static/style.css?v=10" />
+</head>
+<body>
+  <header>
+    <h1>Checkbook Register</h1>
+    <nav>
+      <a href="/">Intake</a>
+      <a href="/review" class="active">Review</a>
+      <a href="/ledger">Ledger</a>
+      <a href="/categories">Categories</a>
+    </nav>
+    <div id="tabs" class="tabs">
+      <button type="button" data-view="amounts">1. Amounts <span class="n"></span></button>
+      <button type="button" data-view="categories">2. Categories <span class="n"></span></button>
+      <span class="sep"></span>
+      <button type="button" data-view="approved">Approved <span class="n"></span></button>
+      <button type="button" data-view="rejected">Rejected <span class="n"></span></button>
+      <button type="button" data-view="all">All</button>
+    </div>
+  </header>
+
+  <main>
+    <aside id="list" class="list">
+      <div class="list-head"><span id="list-label">Amounts</span> (<span id="count">0</span>)</div>
+      <ul id="entries"></ul>
+    </aside>
+
+    <section id="detail" class="detail">
+      <p class="empty" id="empty">Select an entry on the left to review it.</p>
+
+      <div id="editor" class="editor hidden">
+        <div class="image-pane">
+          <div class="image-toolbar">
+            <button id="view-marked" type="button">Marked page</button>
+            <button id="view-crop" type="button">Zoom to entry</button>
+            <button id="view-full" type="button">Full page</button>
+            <span id="balance-flag" class="flag"></span>
+          </div>
+          <div class="region-toolbar" id="region-toolbar">
+            <label title="How many ruled sections this entry uses on the page">Entry uses
+              <select id="region-sections">
+                <option value="auto">auto</option>
+                <option value="1">1 section</option>
+                <option value="2">2 sections</option>
+                <option value="3">3 sections</option>
+                <option value="0">same section as entry above</option>
+              </select>
+            </label>
+            <button id="region-up" type="button" title="Move this entry and the ones below it up one section">▲</button>
+            <button id="region-down" type="button" title="Move this entry and the ones below it down one section">▼</button>
+            <button id="region-reset" type="button" title="Undo all moves on this page">Reset page</button>
+            <span id="region-info" class="flag"></span>
+          </div>
+          <img id="crop" alt="entry image" />
+        </div>
+
+        <form id="fields" class="fields">
+          <div id="score" class="score hidden"></div>
+          <label>Date <small id="raw-date"></small>
+            <input name="date" autocomplete="off" />
+          </label>
+          <label>Check # <input name="check_number" autocomplete="off" /></label>
+          <label>Payee <input name="payee" autocomplete="off" /></label>
+          <div id="amount-fields" class="amount-fields">
+          <div class="row">
+            <label>Amount <small id="raw-amount"></small>
+              <input name="amount" autocomplete="off" inputmode="decimal" />
+            </label>
+            <label>Kind
+              <select name="amount_kind">
+                <option value="">(unknown)</option>
+                <option value="debit">money out</option>
+                <option value="credit">money in</option>
+              </select>
+            </label>
+          </div>
+          <label>Balance written in the register <small id="raw-balance"></small>
+            <input name="balance" autocomplete="off" inputmode="decimal" />
+          </label>
+          <label id="adjustment-field">Adjustment <small>only if the register's own arithmetic is off</small>
+            <input name="adjustment" autocomplete="off" inputmode="decimal" placeholder="none" />
+          </label>
+          </div>
+          <div id="check" class="check"></div>
+          <label id="start-ok" class="tick"><input type="checkbox" id="start-ok-box" />
+            There's no earlier balance to check this against. The balance is right.</label>
+          <div id="fixes" class="fixes"></div>
+          <div class="splits" id="splits-panel">
+            <div class="splits-head">
+              <span>Splits</span>
+              <span id="split-tally" class="tally"></span>
+            </div>
+            <div id="split-rows"></div>
+            <div class="split-buttons">
+              <button type="button" id="add-split" class="small">+ Add split</button>
+              <button type="button" id="suggest-splits" class="small" title="Fill the splits from the breakdown in the notes (not saved until you save)">Suggest from notes</button>
+            </div>
+          </div>
+          <label>Notes <small>(entry-level)</small> <input name="notes" autocomplete="off" /></label>
+
+          <div class="actions">
+            <button type="button" id="save">Save</button>
+            <button type="submit" id="next" class="primary"></button>
+          </div>
+          <div class="actions secondary">
+            <button type="button" id="unlock">Unlock amounts</button>
+            <button type="button" id="reopen">Reopen</button>
+            <button type="button" id="reject">Reject</button>
+            <button type="button" id="delete" class="danger">Delete</button>
+          </div>
+          <div id="msg" class="msg"></div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js?v=9"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+# Personal settings
+.env
+
+# Personal data. It belongs in the data folder (REGISTER_HOME), outside this
+# repository; these lines are a second line of defence.
+/images/
+/inbox/
+/inbox-cat/
+/data/
+/secrets/
+*.db
+*.db-*
+*.db.bak-*
+*.csv
+*.zip
+*.log
+*.jpg
+*.jpeg
+*.png
+*.heic
+!/docs/*.png
+.claude/settings.local.json
+
+__pycache__/
+.pytest_cache/
+.venv/

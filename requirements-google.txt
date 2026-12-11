@@ -1,0 +1,4 @@
+# Only for the Google Sheets commands (check-sheet, push, google-login).
+gspread
+google-auth
+google-auth-oauthlib

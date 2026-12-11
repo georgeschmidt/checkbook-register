@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Register Categories</title>
+  <link rel="stylesheet" href="/static/vendor/jspreadsheet/jsuites.css" />
+  <link rel="stylesheet" href="/static/vendor/jspreadsheet/jspreadsheet.css" />
+  <link rel="stylesheet" href="/static/sheet.css?v=3" />
+</head>
+<body>
+  <header>
+    <h1>Checkbook Register</h1>
+    <nav>
+      <a href="/">Intake</a>
+      <a href="/review">Review</a>
+      <a href="/ledger">Ledger</a>
+      <a href="/categories" class="active">Categories</a>
+    </nav>
+    <span class="spacer"></span>
+    <span id="count"></span>
+  </header>
+
+  <div class="toolbar">
+    <button id="add">+ Add category</button>
+    <button id="delete">Remove selected</button>
+    <span class="spacer"></span>
+    <span id="dirty"></span>
+    <a class="button" href="/api/categories.csv">Download CSV</a>
+    <button id="revert">Undo changes</button>
+    <button id="save" class="primary">Save</button>
+  </div>
+  <p class="note" id="source-note">
+    Type over a name to rename it everywhere it's used (splits and learned rules).
+    Removing a category hides it from the lists; entries that already use it keep it.
+    Paste rows from a spreadsheet straight into the grid.
+  </p>
+
+  <div class="grid-wrap"><div id="grid"></div></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/vendor/jspreadsheet/jsuites.js"></script>
+  <script src="/static/vendor/jspreadsheet/formula.js"></script>
+  <script src="/static/vendor/jspreadsheet/jspreadsheet.js"></script>
+  <script src="/static/categories.js?v=4"></script>
+</body>
+</html>
