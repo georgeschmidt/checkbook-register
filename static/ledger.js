@@ -18,7 +18,8 @@ const COLS = [
   { key: "group",        title: "Group",    width: 90,  readOnly: true },
   { key: "status",       title: "Status",   width: 96,  readOnly: true },
   { key: "confidence",   title: "Confidence", width: 84, readOnly: true },
-  { key: "notes",        title: "Notes",    width: 300 },
+  { key: "notes",        title: "Notes",    width: 240 },
+  { key: "intake_notes", title: "Intake notes", width: 360, readOnly: true },
   { key: "split_uid",    title: "id",       type: "hidden" },
 ];
 const COL = Object.fromEntries(COLS.map((c, i) => [c.key, i]));

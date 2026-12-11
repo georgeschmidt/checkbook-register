@@ -78,8 +78,8 @@ python register.py dashboard      # opens http://127.0.0.1:8770
 4. **Review, step 2: Categories.** Totals are locked. Confirm the category or
    splits and approve. Enter does the main action.
 5. **Ledger.** Every split as one row. Edit categories and notes in place, or
-   download a CSV.
-
+   download a CSV. Notes are yours and start blank. Intake notes are what Claude
+   wrote while reading the photo; they never appear in a report.
 6. **Reports.** Pick dates (this year, last year, or your own) and see a summary
    or every transaction, sorted by category. Print it or download a CSV. Only
    approved entries count.

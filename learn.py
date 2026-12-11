@@ -105,7 +105,7 @@ def apply_field_edits(conn, row_uid: str, edits: dict) -> dict:
     """Apply edited transaction fields from the review UI and log each change.
 
     `edits` may contain: date, check_number, payee, amount_cents, balance_cents,
-    raw_date, raw_amount, raw_balance, amount_kind, notes.
+    raw_date, raw_amount, raw_balance, amount_kind, intake_notes.
     Editing payee refreshes payee_norm. Returns the changed fields.
     """
     row = db.get_transaction(conn, row_uid)
@@ -135,14 +135,14 @@ def apply_field_edits(conn, row_uid: str, edits: dict) -> dict:
 
 def _fit_splits(conn, row_uid: str) -> None:
     """The entry's amount changed: a single split follows it; a breakdown that
-    was read from the notes is worked out again. Splits set by the reviewer or
-    by Claude stay, and the Categories step shows that they no longer add up."""
+    was read from the intake notes is worked out again. Splits set or noted by the
+    reviewer, or set by Claude, stay, and the Categories step shows that they no longer add up."""
     import splitprop
     tx = db.get_transaction(conn, row_uid)
     splits = db.get_splits(conn, row_uid)
     if len(splits) == 1:
         conn.execute("UPDATE splits SET amount_cents = ?, updated_at = ? WHERE row_uid = ?",
                      (tx["amount_cents"], db.now_iso(), row_uid))
-    elif all(s["category_src"] in (None, "proposed") for s in splits):
-        prop = splitprop.propose(conn, tx["payee"], tx["notes"], tx["amount_cents"])
+    elif all(s["category_src"] in (None, "proposed") and not s["notes"] for s in splits):
+        prop = splitprop.propose(conn, tx["payee"], tx["intake_notes"], tx["amount_cents"])
         db.replace_splits(conn, row_uid, prop or [{"amount_cents": tx["amount_cents"]}])

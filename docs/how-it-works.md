@@ -68,11 +68,11 @@ Totals until you fill it in. On a new register, dating one entry dates the rest.
 One entry can be several things: a $200 store check that is $150 groceries and
 $50 household. Splits must add up to the entry before it can be approved.
 
-The app looks for labelled amounts in the entry's notes that add up to its
+The app looks for labelled amounts in the entry's intake notes that add up to its
 total, ignoring other numbers and trying any alternative reading Claude noted.
-If a breakdown is close but doesn't add up, it's filled in anyway with a note
-saying how far off it is, so you only fix the digit. **Suggest from notes** in
-Review does the same for one entry.
+If a breakdown is close but doesn't add up, it's filled in anyway and Review
+shows how far off it is, so you only fix the digit. **Suggest from intake notes**
+in Review does the same for one entry.
 
 ## Categories and learning
 

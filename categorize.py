@@ -194,6 +194,9 @@ def apply_claude_suggestions(conn, path) -> dict:
                     sum(p["amount_cents"] for p in parsed) != tx["amount_cents"]:
                 _reject(row_uid=row_uid, reason="splits do not sum to entry total")
                 continue
+            typed = [s["notes"] for s in db.get_splits(conn, row_uid) if s["notes"]]
+            if typed and parsed:                   # the user's notes outlive a new breakdown
+                parsed[0]["notes"] = "; ".join(typed)
             db.replace_splits(conn, row_uid, parsed)
             applied += 1
         else:
@@ -258,7 +261,7 @@ def _write_escalation(conn, entries):
                 "row_uid": r["row_uid"],
                 "payee": r["payee"],
                 "payee_norm": r["payee_norm"],
-                "notes": r["notes"],
+                "notes": r["intake_notes"],
                 "raw_amount": r["raw_amount"],
                 "amount": format_cents(r["amount_cents"]),
                 "amount_cents": r["amount_cents"],

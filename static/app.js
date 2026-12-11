@@ -119,7 +119,7 @@ function select(uid) {
   setVal("amount", e.amount);
   setVal("balance", e.balance);
   setVal("amount_kind", e.amount_kind || "");
-  setVal("notes", e.notes);
+  setVal("intake_notes", e.intake_notes);
   setVal("adjustment", e.adjustment);
   $("#start-ok-box").checked = false;
 
@@ -490,7 +490,7 @@ function collectEdits() {
     date: getVal("date"),
     check_number: getVal("check_number"),
     payee: getVal("payee"),
-    notes: getVal("notes"),
+    intake_notes: getVal("intake_notes"),
   };
   if (current().status === "amounts") {
     for (const k of ["amount", "balance", "amount_kind", "adjustment"]) out[k] = getVal(k);
@@ -650,11 +650,11 @@ $("#suggest-splits").addEventListener("click", async () => {
   if (!requireCurrent()) return;
   try {
     const res = await api(`/api/entries/${state.current}/suggest-splits`);
-    if (!res.splits.length) { flash("No breakdown found in the notes.", true); return; }
+    if (!res.splits.length) { flash("No breakdown found in the intake notes.", true); return; }
     $("#split-rows").innerHTML = "";
     for (const s of res.splits) addSplitRow(s);
     updateTally();
-    flash("Splits filled from the notes: check them, then Save.");
+    flash("Splits filled from the intake notes: check them, then Save.");
   } catch (err) { flash("Error: " + err.message, true); }
 });
 $("#save").addEventListener("click", saveEdits);

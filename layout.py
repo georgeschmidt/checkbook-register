@@ -31,13 +31,13 @@ _BREAKDOWN = re.compile(r"breakdown|multi-line|multi line", re.I)
 
 def is_void(row) -> bool:
     """A $0 (or amount-less) entry that mentions 'void'."""
-    text = " ".join(str(row[k] or "") for k in ("payee", "notes", "check_number"))
+    text = " ".join(str(row[k] or "") for k in ("payee", "intake_notes", "check_number"))
     return "void" in text.lower() and not row["amount_cents"]
 
 
 def looks_multi(row) -> bool:
     """Notes hold a long split breakdown, which usually fills a 2nd section."""
-    notes = row["notes"] or ""
+    notes = row["intake_notes"] or ""
     return bool(_BREAKDOWN.search(notes)) and len(_MONEY.findall(notes)) >= 4
 
 

@@ -205,7 +205,7 @@ def cmd_propose_splits(args) -> int:
     print(f"Proposed:  {summary['proposed']} split breakdown(s) (confirm in review)")
     if summary["unbalanced"]:
         print(f"  of which {summary['unbalanced']} don't add up as read "
-              "(probably a misread digit; the split notes say by how much)")
+              "(probably a misread digit; Review shows by how much)")
     print(f"Learned:   {summary['learned_labels']} label -> category pairs from your confirmed splits")
     return 0
 

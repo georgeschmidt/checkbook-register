@@ -37,7 +37,7 @@ class EditPayload(BaseModel):
     amount: str | None = None          # decimal string from the UI
     balance: str | None = None
     amount_kind: str | None = None
-    notes: str | None = None
+    intake_notes: str | None = None
     adjustment: str | None = None
 
 
@@ -232,16 +232,15 @@ def marked(row_uid: str):
 
 @router.get("/api/entries/{row_uid}/suggest-splits")
 def suggest_splits(row_uid: str):
-    """A split breakdown read from the entry's notes (not saved)."""
+    """A split breakdown read from the entry's intake notes (not saved)."""
     conn = db.connect()
     try:
         row = db.get_transaction(conn, row_uid)
         if row is None:
             raise HTTPException(404, "unknown row")
-        prop = splitprop.propose(conn, row["payee"], row["notes"], row["amount_cents"])
+        prop = splitprop.propose(conn, row["payee"], row["intake_notes"], row["amount_cents"])
         return {"splits": [{"amount": format_cents(s["amount_cents"]),
-                            "category": s["category"] or "",
-                            "notes": s["notes"] or ""} for s in prop or []]}
+                            "category": s["category"] or ""} for s in prop or []]}
     finally:
         conn.close()
 
@@ -295,7 +294,8 @@ def edit(row_uid: str, payload: EditPayload):
     try:
         row = _need(conn, row_uid)
         data = payload.model_dump(exclude_unset=True)
-        edits = {f: data[f] for f in ("date", "check_number", "payee", "notes") if f in data}
+        edits = {f: data[f] for f in ("date", "check_number", "payee", "intake_notes")
+                 if f in data}
         if "date" in edits:
             text = (edits["date"] or "").strip()
             if text and text != row["date"]:

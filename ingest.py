@@ -132,7 +132,7 @@ def _ingest_file(conn, path: Path, reingest: bool) -> dict:
             "confidence": json.dumps(confidence),
             "status": "needs_review",
             "balance_ok": None,
-            "notes": entry.get("notes"),
+            "intake_notes": entry.get("notes"),
             "sections": entry.get("sections"),
             "read_amount_cents": amount_cents,
             "read_balance_cents": balance_cents,

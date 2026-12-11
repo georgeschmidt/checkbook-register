@@ -33,7 +33,8 @@ CREATE TABLE IF NOT EXISTS transactions (
   crop_box TEXT, confidence TEXT,
   status TEXT NOT NULL DEFAULT 'needs_review',
   balance_ok INTEGER,
-  notes TEXT, created_at TEXT, updated_at TEXT,
+  intake_notes TEXT,     -- written by the photo reading; never in a report
+  created_at TEXT, updated_at TEXT,
   sections INTEGER,      -- ruled sections used: NULL auto, 0 shares above, 1-3
   section_pin INTEGER,   -- reviewer-set first section on the page (NULL auto)
   adjustment_cents INTEGER,     -- the register's own arithmetic error, if any
@@ -77,7 +78,7 @@ CREATE TABLE IF NOT EXISTS splits (
   amount_cents INTEGER,                -- signed cents; must sum to entry total
   category TEXT,
   category_src TEXT,                   -- exact|fuzzy|embedding|claude|manual|suggest_*
-  notes TEXT,
+  notes TEXT,                          -- only ever typed by the user
   created_at TEXT, updated_at TEXT,
   UNIQUE(row_uid, split_index),
   FOREIGN KEY(row_uid) REFERENCES transactions(row_uid) ON DELETE CASCADE
@@ -127,6 +128,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.commit()
     if "amounts_locked" not in tx_cols:
         _migrate_two_step_review(conn)
+    if "intake_notes" not in tx_cols:
+        _migrate_intake_notes(conn)
 
     # Backfill: every pre-splits transaction becomes one full-amount split, so
     # every entry has >=1 split. Guarded by a meta flag; runs exactly once.
@@ -189,6 +192,17 @@ def _migrate_two_step_review(conn) -> None:
     conn.commit()
 
 
+def _migrate_intake_notes(conn) -> None:
+    """What the photo reading wrote becomes the entry's intake notes. The notes
+    on the splits are the user's, so messages the app put there are removed."""
+    if conn.execute("SELECT 1 FROM transactions LIMIT 1").fetchone():
+        backup(conn, "notes")
+    conn.execute("ALTER TABLE transactions RENAME COLUMN notes TO intake_notes")
+    conn.execute("UPDATE splits SET notes = NULL "
+                 "WHERE notes LIKE 'breakdown as read adds to %: check a digit'")
+    conn.commit()
+
+
 def backup(conn, tag: str) -> Path:
     """Copy the live database to data/register.db.bak-<tag>-<time>."""
     main = Path(conn.execute("PRAGMA database_list").fetchone()["file"])
@@ -211,7 +225,7 @@ def insert_transaction(conn: sqlite3.Connection, row: dict) -> bool:
         "date", "raw_date", "check_number", "payee", "payee_norm",
         "amount_cents", "balance_cents", "raw_amount", "raw_balance",
         "amount_kind", "category", "category_src", "crop_box", "confidence",
-        "status", "balance_ok", "notes", "created_at", "updated_at",
+        "status", "balance_ok", "intake_notes", "created_at", "updated_at",
         "sections", "read_amount_cents", "read_balance_cents",
     )
     ts = now_iso()

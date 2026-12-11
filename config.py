@@ -119,6 +119,7 @@ SHEET_COLUMNS = [
     "notes",
     "entry_uid",
     "split_index",
+    "intake_notes",
 ]
 
 

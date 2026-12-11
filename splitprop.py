@@ -1,6 +1,6 @@
 """Heuristic split proposer.
 
-Reads an entry's description (notes + payee) for a breakdown of its total into
+Reads an entry's description (intake notes + payee) for a breakdown of its total into
 sub-amounts, e.g. the monthly credit-card line
 
     "Breakdown: Food 412.35 Misc 86.20 Books 47.50 Medical 310.95 ..."
@@ -16,8 +16,8 @@ Finding the breakdown
     2. else the largest set of amounts that sums to the total,
   trying the "(possibly X)" alternatives Claude noted for a digit.
   If nothing sums exactly but there's a labelled breakdown of 2+ amounts
-  within 10% of the total (usually one misread digit), it is still proposed,
-  with a note saying how far off it is. The review screen shows the mismatch
+  within 10% of the total (usually one misread digit), it is still proposed.
+  The review screen shows the mismatch
   and won't approve until the splits add up, so the reviewer just fixes the
   digit instead of typing every row.
 
@@ -42,7 +42,6 @@ from itertools import combinations, product
 
 import config
 import db
-from money import format_cents
 
 try:
     from rapidfuzz import fuzz
@@ -242,7 +241,7 @@ def learned_labels(conn) -> dict[str, dict[str, int]]:
     the confirmed split of the same (or nearly the same) amount."""
     out: dict[str, dict[str, int]] = {}
     rows = conn.execute(
-        "SELECT t.row_uid, t.notes, t.payee FROM transactions t "
+        "SELECT t.row_uid, t.intake_notes, t.payee FROM transactions t "
         "WHERE (SELECT COUNT(*) FROM splits s WHERE s.row_uid = t.row_uid) >= 2 "
         "AND t.status IN ('approved', 'pushed') "
         "AND NOT EXISTS (SELECT 1 FROM splits s WHERE s.row_uid = t.row_uid "
@@ -251,7 +250,7 @@ def learned_labels(conn) -> dict[str, dict[str, int]]:
     for r in rows:
         splits = [(abs(s["amount_cents"] or 0), s["category"])
                   for s in db.get_splits(conn, r["row_uid"])]
-        items = [it for it in read_items(r["notes"]) + read_items(r["payee"]) if it.label]
+        items = [it for it in read_items(r["intake_notes"]) + read_items(r["payee"]) if it.label]
         free = list(range(len(splits)))
         # exact amount matches first, then near ones
         for exact in (True, False):
@@ -328,10 +327,10 @@ def propose(conn, payee: str | None, notes: str | None,
             total_cents: int | None, learned: dict | None = None) -> list[dict] | None:
     """Return a proposed split list (>=2), or None.
 
-    Each split: {amount_cents, category, category_src, notes}. category_src is
-    'proposed' when a category was guessed, else None. When the breakdown as
-    read doesn't add up to the total, the first split's notes say by how much
-    (the review screen won't approve until it does).
+    Each split: {amount_cents, category, category_src}. category_src is
+    'proposed' when a category was guessed, else None. The breakdown as
+    read may not add up to the total (Review shows by how much, and won't approve
+    until it does).
     """
     if not total_cents:
         return None
@@ -340,7 +339,7 @@ def propose(conn, payee: str | None, notes: str | None,
     picked = choose(items, total)
     if not picked:
         return None
-    group, values, exact = picked
+    group, values, _exact = picked
 
     if learned is None:
         learned = learned_labels(conn)
@@ -353,21 +352,13 @@ def propose(conn, payee: str | None, notes: str | None,
             "amount_cents": sign * val,
             "category": cat,
             "category_src": "proposed" if cat else None,
-            "notes": None,
         })
-    if not exact:
-        diff = sum(values) - total
-        splits[0]["notes"] = (
-            f"breakdown as read adds to {format_cents(sum(values))}, total is "
-            f"{format_cents(total)} ({'over' if diff > 0 else 'short'} by "
-            f"{format_cents(abs(diff))}): check a digit"
-        )
     return splits
 
 
 def _untouched(splits) -> bool:
-    """No split was set by the reviewer."""
-    return all(s["category_src"] != "manual" for s in splits)
+    """No split was set, or given a note, by the reviewer."""
+    return all(s["category_src"] != "manual" and not s["notes"] for s in splits)
 
 
 def run(conn) -> dict:
@@ -381,12 +372,9 @@ def run(conn) -> dict:
         if not _untouched(splits):
             continue
         considered += 1
-        prop = propose(conn, r["payee"], r["notes"], r["amount_cents"], learned)
+        prop = propose(conn, r["payee"], r["intake_notes"], r["amount_cents"], learned)
         if not prop or len(prop) < 2:
             continue
-        if [s["amount_cents"] for s in splits] == [p["amount_cents"] for p in prop]:
-            for s, p in zip(splits, prop):        # same breakdown: keep any notes
-                p["notes"] = s["notes"]
         db.replace_splits(conn, r["row_uid"], prop)
         proposed += 1
         if sum(s["amount_cents"] for s in prop) != r["amount_cents"]:

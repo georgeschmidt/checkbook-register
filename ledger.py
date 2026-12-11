@@ -32,8 +32,8 @@ from money import format_cents
 def row_values(entry, split, group_map: dict | None = None) -> list:
     """One output row for one split of one entry, in config.SHEET_COLUMNS
     order. Entry-level fields (date, payee, running balance…) repeat on each
-    split row; the running balance + its check appear on the first split only
-    so the balance column reads cleanly."""
+    split row; the running balance, its check and the intake notes appear on the
+    first split only."""
     group_map = group_map or {}
     is_primary = split["split_index"] == 0
     mapping = {
@@ -51,9 +51,10 @@ def row_values(entry, split, group_map: dict | None = None) -> list:
         "source_page": entry["source_page"] or "",
         "page_sequence": entry["page_sequence"],
         "entry_index": entry["entry_index"],
-        "notes": (split["notes"] if split["notes"] else (entry["notes"] or "")),
+        "notes": split["notes"] or "",
         "entry_uid": entry["row_uid"],
         "split_index": split["split_index"],
+        "intake_notes": (entry["intake_notes"] or "") if is_primary else "",
     }
     return [mapping[c] for c in config.SHEET_COLUMNS]
 
@@ -107,6 +108,7 @@ def ledger_rows(conn, status: str | None = "active") -> list[dict]:
                 "confidence": score.get("level", "") if first else "",
                 "why": confidence.why(score) if first else "",
                 "notes": s["notes"] or "",
+                "intake_notes": (e["intake_notes"] or "") if first else "",
                 "split": "adj" if adj else
                          f"{s['split_index'] + 1}/{len(sp)}" if len(sp) > 1 else "",
                 "balance_ok": e["balance_ok"],

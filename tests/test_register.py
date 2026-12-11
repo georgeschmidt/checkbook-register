@@ -1,4 +1,5 @@
 import config
+import db
 import intake
 import money
 import splitprop
@@ -253,3 +254,40 @@ def test_fill_completes_old_and_new_dates(client, conn):
     assert dates.fill(conn) == 0
     client.post(f"/api/entries/{uid['p7.0']}/edit", json={"date": "3/1/2024"})
     assert not any(x["needs_date"] for x in entries(client).values())
+
+
+def test_intake_notes_stay_out_of_notes_and_reports(client, conn):
+    e = entries(client)["p8.0"]
+    conn.execute("UPDATE transactions SET intake_notes = 'digit unclear' WHERE row_uid = ?",
+                 (e["row_uid"],))
+    conn.commit()
+    approve(client, e, "Income")
+
+    def row():
+        return next(r for r in client.get("/api/ledger?status=all").json()["rows"]
+                    if r["entry_uid"] == e["row_uid"])
+    assert (row()["notes"], row()["intake_notes"]) == ("", "digit unclear")
+    client.post("/api/ledger/split", json={"split_uid": row()["split_uid"], "notes": "March pay"})
+    assert (row()["notes"], row()["intake_notes"]) == ("March pay", "digit unclear")
+    text = client.get("/api/report.csv?view=transactions").text + client.get("/api/report").text
+    assert "March pay" in text and "digit unclear" not in text
+
+
+def test_a_near_miss_breakdown_writes_no_note(conn):
+    got = splitprop.propose(conn, "Card", "Food 50.00 Misc 41.00", -9700)
+    assert len(got) == 2 and not any(s.get("notes") for s in got)
+
+
+def test_old_notes_become_intake_notes(client, conn):
+    conn.execute("ALTER TABLE transactions RENAME COLUMN intake_notes TO notes")
+    conn.execute("UPDATE transactions SET notes = 'as read'")
+    conn.execute("UPDATE splits SET notes = 'typed'")
+    conn.execute("UPDATE splits SET notes = 'breakdown as read adds to 1.00, total is 2.00 "
+                 "(short by 1.00): check a digit' WHERE rowid = (SELECT MIN(rowid) FROM splits)")
+    conn.commit()
+    db.init_db(conn)
+    db.init_db(conn)                                    # a second start changes nothing
+    assert {r["intake_notes"] for r in conn.execute("SELECT * FROM transactions")} == {"as read"}
+    notes = [r["notes"] for r in conn.execute("SELECT notes FROM splits ORDER BY rowid")]
+    assert notes[0] is None and set(notes[1:]) == {"typed"}
+    assert len(list(config.DB_PATH.parent.glob("*.bak-notes-*"))) == 1

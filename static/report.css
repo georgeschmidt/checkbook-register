@@ -55,10 +55,13 @@ tbody tr.category:first-child th, tbody tr.category:first-child td { border-top:
 tr.total th, tr.total td { color: var(--text); font-weight: 700; padding-top: 9px;
   border-top: 2px solid var(--brand); border-bottom: 0; }
 
+/* Chrome ignores these margins when its print dialog is set to anything but
+   Default, and it remembers that setting. So most of the white space is padding
+   on main, repeated on every page, and the width is fixed. */
 @page {
-  margin: 0.7in 0.9in 0.75in;
-  @bottom-left { content: "Checkbook Register"; font: 8pt "Segoe UI", sans-serif; color: #5c6672; }
-  @bottom-right { content: "Page " counter(page) " of " counter(pages);
+  size: portrait;
+  margin: 0.35in 0.9in 0.45in;
+  @bottom-center { content: "Checkbook Register, page " counter(page) " of " counter(pages);
     font: 8pt "Segoe UI", sans-serif; color: #5c6672; }
 }
 
@@ -67,7 +70,7 @@ tr.total th, tr.total td { color: var(--text); font-weight: 700; padding-top: 9p
     --brand: #1f4068; --band: #e9eff6; --rule: #b9c6d6; }
   body { font-size: 9.5pt; line-height: 1.35; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   header, .toolbar { display: none; }
-  main { max-width: none; padding: 0; }
+  main { max-width: 6.7in; padding: 0.35in 0 0.3in; box-decoration-break: clone; }
   th, td { padding: 3.5pt 6pt; }
   #figures { margin: 12pt 0 14pt; }
   .summary th, .summary td { padding-block: 1.9pt; }   /* a year's categories on one page */
